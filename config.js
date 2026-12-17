@@ -5,6 +5,7 @@
 window.LIFTLOG_CONFIG = {
   supabaseUrl: "https://opjxkvkbwrdhikcishnw.supabase.co",
   supabaseAnonKey: "sb_publishable_U5BDcDALry8TSvcm9thS9Q_b2ki2-ec",  // publishable key, safe to share
+  googleClientId: "616251333548-h6km8iupjb4j46tbnshtlbcon7b1mqqi.apps.googleusercontent.com",  // public, safe to share
   coachUrl: "",         // optional; defaults to <supabaseUrl>/functions/v1/coach
   defaultGoals: ""      // what new users see in the coach's goals box (blank = empty)
 };

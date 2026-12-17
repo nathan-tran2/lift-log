@@ -102,6 +102,30 @@
     window.dispatchEvent(new Event("liftlog-auth"));
   }
 
+
+  /* ---------- Google sign-in: Google's own button, verified by Supabase with the client ID (no client secret needed) ---------- */
+  function loadGis() {
+    if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+    return new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+  }
+  async function renderGoogle(box, msg) {
+    if (!C.googleClientId) { box.remove(); return; }
+    try {
+      await loadGis();
+      const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      const hashed = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))), (b) => b.toString(16).padStart(2, "0")).join("");
+      google.accounts.id.initialize({
+        client_id: C.googleClientId, nonce: hashed, use_fedcm_for_button: true,
+        callback: async ({ credential }) => {
+          msg.textContent = "Signing you in…";
+          const { error } = await sb.auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
+          if (error) msg.textContent = "Google sign-in didn't work: " + error.message;
+        },
+      });
+      google.accounts.id.renderButton(box, { theme: "outline", size: "large", text: "continue_with", shape: "pill", width: Math.min(360, box.clientWidth || 360) });
+    } catch (e) { box.textContent = ""; msg.textContent = "Google sign-in couldn't load here. Use the email link instead."; }
+  }
+
   /* ---------- sign-in screen ---------- */
   let gate = null;
   function showGate(again) {
@@ -112,6 +136,7 @@
 .authg h2{margin:0;font:700 34px/1.1 "Barlow Condensed","Atkinson Hyperlegible",sans-serif}.authg p{margin:6px 0 16px;color:var(--mute,#5c6068)}
 .authg button,.authg input{width:100%;min-height:50px;border-radius:12px;font:600 16px "Atkinson Hyperlegible",system-ui,sans-serif}
 .authg .g{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line,#e2dfd8);background:var(--card,#fff);color:var(--ink,#16171a)}
+.authg .gwrap{display:flex;justify-content:center;min-height:44px}
 .authg .or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mute,#5c6068);font-size:14px}.authg .or::before,.authg .or::after{content:"";flex:1;height:1px;background:var(--line,#e2dfd8)}
 .authg input{border:1.5px solid var(--line,#e2dfd8);background:var(--bg,#f3f1ec);color:var(--ink,#16171a);padding:0 14px;font-weight:400;margin-bottom:8px}
 .authg .em{border:0;background:var(--ink,#16171a);color:var(--bg,#f3f1ec)}.authg .guest{margin-top:12px;border:1.5px dashed var(--line,#e2dfd8);background:none;color:var(--mute,#5c6068)}
@@ -120,12 +145,12 @@
     gate = document.createElement("div");
     gate.className = "authg"; gate.setAttribute("role", "dialog"); gate.setAttribute("aria-modal", "true"); gate.setAttribute("aria-labelledby", "authTitle");
     gate.innerHTML = `<div class="box"><h2 id="authTitle">Lift log</h2><p>Sign in to save your workouts, photos and videos to your account and use the AI coach on any device.</p>
-<button class="g" id="authGoogle" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.8c-2.1 1.4-4.8 2.2-8.4 2.2-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+<div id="gbtn" class="gwrap" aria-label="Sign in with Google"></div>
 <div class="or">or</div><label for="authEmail" class="visually-hidden">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><button class="em" id="authEmailGo" type="button">Email me a sign-in link</button>
 <button class="guest" id="authGuest" type="button">${again ? "Not now" : "Continue without an account"}</button><p class="msg" id="authMsg" role="status"></p></div>`;
     document.body.append(gate);
     const redirectTo = location.origin + location.pathname;
-    gate.querySelector("#authGoogle").onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } }); if (error) gate.querySelector("#authMsg").textContent = "Google sign-in isn't available right now: " + error.message; };
+    renderGoogle(gate.querySelector("#gbtn"), gate.querySelector("#authMsg"));
     gate.querySelector("#authEmailGo").onclick = async () => {
       const em = gate.querySelector("#authEmail").value.trim(), msg = gate.querySelector("#authMsg");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg.textContent = "Enter a valid email."; return; }
@@ -134,7 +159,7 @@
     };
     gate.querySelector("#authEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") gate.querySelector("#authEmailGo").click(); });
     gate.querySelector("#authGuest").onclick = () => { if (decided) { hideGate(); return; } try { sessionStorage.setItem("liftlog.guest", "1"); } catch (e) {} finish(null); };
-    setTimeout(() => gate.querySelector("#authGoogle").focus(), 30);
+    setTimeout(() => gate.querySelector("#authEmail").focus(), 30);
   }
   function hideGate() { if (gate) gate.hidden = true; }
 
