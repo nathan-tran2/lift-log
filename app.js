@@ -121,20 +121,20 @@ function renderHist(){renderCal();$("#histList").innerHTML=sessions.length?sessi
 
 function exNames(){const c={};sessions.forEach(s=>(s.ex||[]).forEach(e=>{c[e.name]=(c[e.name]||0)+1}));return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b))}
 function renderProg(){const ws=wkStart(today()),wk=sessions.filter(s=>s.date>=ws),m30=addD(today(),-30);
-$("#sWeek").textContent=wk.length;$("#sSets").textContent=wk.reduce((a,s)=>a+(s.ex||[]).reduce((b,e)=>b+e.sets.length,0),0);
+heatmap();$("#sWeek").textContent=wk.length;$("#sSets").textContent=wk.reduce((a,s)=>a+(s.ex||[]).reduce((b,e)=>b+e.sets.length,0),0);
 $("#sPR").textContent=sessions.filter(s=>s.date>=m30).reduce((a,s)=>a+(s.ex||[]).filter(e=>isPR(e.name,s)).length,0);
 $("#sBw").textContent=bw.length?bw[bw.length-1].lb+" lb":"none logged yet";
 const names=exNames(),sel=$("#exSel"),cur=sel.value;sel.innerHTML=names.length?names.map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join(""):"<option>No exercises logged yet</option>";drawEx();
 const weeks=[];for(let k=7;k>=0;k--)weeks.push(addD(ws,-7*k));const wv=weeks.map(w=>sessions.filter(s=>s.date>=w&&s.date<addD(w,7)).reduce((a,s)=>a+(s.ex||[]).reduce((b,e)=>b+vol(e.sets),0),0)),mx=Math.max(1,...wv);
-$("#vol").innerHTML=weeks.map((w,k)=>`<div class="vb"><span>${esc(fmtS(w))}</span><i style="width:${(wv[k]/mx*100).toFixed(1)}%"></i><span>${Math.round(wv[k]).toLocaleString()}</span></div>`).join("");
+$("#vol").innerHTML=weeks.map((w,k)=>`<div class="vb${k===7?" now":""}"><span>${esc(fmtS(w))}</span><i style="width:${(wv[k]/mx*100).toFixed(1)}%;animation-delay:${k*.05}s"></i><span>${Math.round(wv[k]).toLocaleString()}</span></div>`).join("");
 $("#prBody").innerHTML=names.length?names.map(n=>{let b=null;sessions.forEach(s=>(s.ex||[]).forEach(e=>{if(e.name!==n)return;e.sets.forEach(x=>{const sc=Number(x.w)>0?e1(x)+1e6:Number(x.r);if(!b||sc>b.sc)b={sc,x,date:s.date}})}));
 return b?`<tr><td>${esc(n)}</td><td>${esc(fmtSet(b.x))} <span class="meta">${esc(fmtS(b.date))}</span></td></tr>`:""}).join(""):'<tr><td colspan="2" class="hint">Your best sets show up here once you log workouts.</td></tr>';
-lineChart($("#bwChart"),bw.slice().sort((p,q)=>p.date<q.date?-1:1).map(b=>({x:b.date,y:Number(b.lb)})),{band:BWG||undefined,empty:"Log your weight to start the chart"});$("#bwGoalTxt").textContent=BWG?`Goal ${BWG[0]}–${BWG[1]} lb, shaded green.`:"No goal set yet.";if(BWG&&document.activeElement!==$("#gLo")&&document.activeElement!==$("#gHi")){$("#gLo").value=BWG[0];$("#gHi").value=BWG[1]}renderRecentPRs();renderMaxes();$("#sLife").textContent=lifetime().toLocaleString();$("#sStreak").textContent=streak()}
+lineChart($("#bwChart"),bw.slice().sort((p,q)=>p.date<q.date?-1:1).map(b=>({x:b.date,y:Number(b.lb)})),{band:BWG||undefined,unit:" lb",empty:"Log your weight to start the chart"});$("#bwGoalTxt").textContent=BWG?`Goal ${BWG[0]}–${BWG[1]} lb, shaded green.`:"No goal set yet.";if(BWG&&document.activeElement!==$("#gLo")&&document.activeElement!==$("#gHi")){$("#gLo").value=BWG[0];$("#gHi").value=BWG[1]}renderRecentPRs();renderMaxes();$("#sLife").textContent=lifetime().toLocaleString();$("#sStreak").textContent=streak()}
 function drawEx(){const n=$("#exSel").value,h=histOf(n),by={};const bwm=h.length&&h.every(x=>isBW(x.sets));
 h.forEach(x=>{const v=bwm?Math.max(...x.sets.map(s=>+s.r||0)):Math.max(...x.sets.map(e1));if(!(x.date in by)||v>by[x.date])by[x.date]=v});
 const pts=Object.keys(by).sort().map(d=>({x:d,y:by[d]}));let hint=!pts.length?"":bwm?"Best set each workout, in reps.":"Best set each workout as an estimated 1-rep max (lb). Up means stronger.";
 if(pts.length>1){const ch=pts[pts.length-1].y-pts[0].y;hint+=` ${ch>=0?"Up":"Down"} ${Math.abs(Math.round(ch*10)/10)} since ${fmtD(pts[0].x)}.`}
-$("#exHint").textContent=hint;lineChart($("#exChart"),pts,{empty:"Log this exercise to see a trend"});
+$("#exHint").textContent=hint;lineChart($("#exChart"),pts,{unit:bwm?" reps":" lb",empty:"Log this exercise to see a trend"});
 $("#exLog").innerHTML=h.length?h.map(x=>`<li><span><span class="d">${esc(fmtD(x.date))}</span> ${isPR(n,x.s)?'<span class="pr">PR</span>':""}</span><span>${x.sets.map(s=>esc(fmtR(s))).join(", ")}${x.rpe?` · RPE ${esc(x.rpe)}`:""}${bwm?"":` · ${Math.round(vol(x.sets)).toLocaleString()} lb`}</span></li>`).join(""):'<li class="hint">Nothing logged for this exercise yet.</li>'}
 function lineChart(svg,pts,o){const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
 if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">${esc(o.empty)}</text>`;return}
@@ -143,11 +143,59 @@ const t0=pd(pts[0].x).getTime(),sp=Math.max(pd(pts[pts.length-1].x).getTime()-t0
 const X=p=>pts.length===1?(P.l+W-P.r)/2:P.l+(pd(p.x).getTime()-t0)/sp*(W-P.l-P.r),Y=v=>P.t+(hi-v)/(hi-lo)*(H-P.t-P.b);let g="";
 if(o.band){const a=Y(o.band[1]),b=Y(o.band[0]);g+=`<rect x="${P.l}" y="${a}" width="${W-P.l-P.r}" height="${b-a}" fill="var(--ok)" opacity=".16"/>`}
 for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${P.l-6}" y="${y+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${Math.round(v)}</text>`}
-g+=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p).toFixed(1)+","+Y(p.y).toFixed(1)).join("")}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>`;
-g+=pts.map(p=>`<circle cx="${X(p)}" cy="${Y(p.y)}" r="4.5" fill="var(--blue)"><title>${esc(fmtD(p.x))}: ${Math.round(p.y*10)/10}</title></circle>`).join("");
+const gid=(svg.id||"c")+"G",ln=pts.map((p,i)=>(i?"L":"M")+X(p).toFixed(1)+","+Y(p.y).toFixed(1)).join("");
+g=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".38"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>`+g;
+if(pts.length>1)g+=`<path d="${ln}L${X(pts[pts.length-1]).toFixed(1)},${H-P.b}L${X(pts[0]).toFixed(1)},${H-P.b}Z" fill="url(#${gid})"/>`;
+g+=`<path class="ln${RM||svg._drawn?"":" draw"}" pathLength="1" d="${ln}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;svg._drawn=1;
+g+=pts.map(p=>`<circle cx="${X(p)}" cy="${Y(p.y)}" r="3.5" fill="var(--card)" stroke="var(--blue)" stroke-width="2"/>`).join("");g+=`<g class="sc"></g>`;
 g+=`<text x="${X(pts[0])}" y="${H-8}" font-size="12" fill="currentColor" opacity=".6" text-anchor="${pts.length>1?"start":"middle"}">${esc(fmtS(pts[0].x))}</text>`;
 if(pts.length>1)g+=`<text x="${X(pts[pts.length-1])}" y="${H-8}" font-size="12" fill="currentColor" opacity=".6" text-anchor="end">${esc(fmtS(pts[pts.length-1].x))}</text>`;
-svg.innerHTML=g};svg._draw=draw;if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._draw());svg._ro.observe(svg)}draw()}
+svg.innerHTML=g;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);const U=o.unit||"";
+const items=pts.map(p=>({x:X(p),y:Y(p.y),p})),lab=k=>`${fmtD(items[k].p.x)}: ${Math.round(items[k].p.y*10)/10}${U}`;
+scrub(svg,items,k=>{const sc=svg.querySelector(".sc");if(!sc)return;if(k<0){sc.innerHTML="";return}const it=items[k];sc.innerHTML=`<line x1="${it.x}" x2="${it.x}" y1="${P.t}" y2="${H-P.b}" stroke="var(--blue)" stroke-opacity=".5" stroke-dasharray="3 3"/><circle cx="${it.x}" cy="${it.y}" r="6" fill="var(--blue)" stroke="var(--card)" stroke-width="2.5"/>`+tipSvg(it.x,it.y,W,`${fmtS(it.p.x)} · ${Math.round(it.p.y*10)/10}${U}`)},lab)};svg._draw=draw;if(!svg._ro){svg._ro=new ResizeObserver(()=>svg._draw());svg._ro.observe(svg)}draw()}
+
+
+/* ---------- round 2: tab indicator, charts, heatmap, plate loader ---------- */
+function moveInd(){const nav=document.querySelector(".tabs"),b=nav&&nav.querySelector('[aria-selected="true"]'),ind=$("#tabInd");if(!b||!ind)return;ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft-4}px)`;ind.style.left="4px"}
+addEventListener("resize",()=>moveInd());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);setTimeout(moveInd,60);
+function scrub(svg,items,place,label){/* items: [{x,y,text}] in svg coords; place(i) draws marker */let idx=-1;const live=$("#chartLive");
+ const set=i=>{idx=Math.max(0,Math.min(items.length-1,i));place(idx);if(live&&document.activeElement===svg)live.textContent=label(idx)};
+ const near=e=>{const r=svg.getBoundingClientRect(),vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:null,sx=vb?vb.width/r.width:1,x=(e.clientX-r.left)*sx;let b=0,bd=1e9;items.forEach((p,i)=>{const d=Math.abs(p.x-x);if(d<bd){bd=d;b=i}});return b};
+ svg.onpointermove=e=>set(near(e));svg.onpointerdown=e=>set(near(e));svg.onpointerleave=e=>{if(e.pointerType==="mouse"){idx=-1;place(-1)}};
+ svg.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();set(idx<0?items.length-1:idx+1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();set(idx<0?items.length-1:idx-1)}else if(e.key==="Home"){e.preventDefault();set(0)}else if(e.key==="End"){e.preventDefault();set(items.length-1)}else if(e.key==="Escape"){idx=-1;place(-1)}};
+ svg.onfocus=()=>set(idx<0?items.length-1:idx);svg.onblur=()=>{idx=-1;place(-1)};svg.setAttribute("tabindex","0")}
+function tipSvg(x,y,W,txt){const w=Math.max(70,txt.length*6.6+16),tx=Math.max(4,Math.min(W-w-4,x-w/2)),ty=Math.max(2,y-38);return`<g class="cht-tip" pointer-events="none"><rect x="${tx}" y="${ty}" width="${w}" height="26" rx="8"/><text x="${tx+w/2}" y="${ty+17}" text-anchor="middle">${esc(txt)}</text></g>`}
+function heatmap(){const el=$("#hm");if(!el)return;const ws=wkStart(today()),W0=addD(ws,-7*15),days=[],by={};
+ sessions.forEach(s=>{by[s.date]=(by[s.date]||{t:0,m:0,n:[]});by[s.date].t+=tonOf(s);by[s.date].n.push(`Day ${s.day} ${s.dayName}`)});acts.forEach(a=>{by[a.date]=(by[a.date]||{t:0,m:0,n:[]});by[a.date].m+=(+a.min||0);by[a.date].n.push(a.type)});
+ for(let i=0;i<112;i++){const d=addD(W0,i),v=by[d],sc=v?v.t/1500+v.m/30:0;days.push({d,v,sc,col:Math.floor(i/7),row:i%7,fut:d>today()})}
+ const mx=Math.max(1,...days.map(x=>x.sc)),lv=sc=>sc<=0?0:sc<mx*.25?1:sc<mx*.5?2:sc<mx*.8?3:4,cs=14,gap=4,W=16*(cs+gap)+28,H=7*(cs+gap)+18;
+ const trained=days.filter(x=>x.v&&!x.fut).length;let run=0,best=0;days.forEach(x=>{if(x.v&&!x.fut){run++;best=Math.max(best,run)}else if(!x.fut)run=0});
+ const mon=[];days.filter(x=>x.row===0).forEach(x=>{const dt=pd(x.d);if(dt.getDate()<=7)mon.push(`<text x="${28+x.col*(cs+gap)}" y="10" font-size="10" fill="currentColor" opacity=".6">${dt.toLocaleString("en-US",{month:"short"})}</text>`)});
+ const lab=["M","","W","","F","",""].map((t,r)=>t?`<text x="0" y="${18+r*(cs+gap)+11}" font-size="10" fill="currentColor" opacity=".6">${t}</text>`:"").join("");
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H+2}" role="img" aria-label="Training heatmap, last 16 weeks: ${trained} training days, longest streak ${best} days">${mon.join("")}${lab}${days.map((x,i)=>x.fut?"":`<rect class="c lv${lv(x.sc)}" data-i="${i}" x="${28+x.col*(cs+gap)}" y="${18+x.row*(cs+gap)}" width="${cs}" height="${cs}" rx="3"/>`).join("")}<g id="hmTip"></g></svg>
+ <div class="hmleg">Less <svg viewBox="0 0 84 14" aria-hidden="true">${[0,1,2,3,4].map(k=>`<rect class="lv${k}" x="${k*17}" y="0" width="14" height="14" rx="3"/>`).join("")}</svg> More</div>
+ <p class="hmsum"><b>${trained}</b> training days · longest streak <b>${best}</b> day${best===1?"":"s"}</p>`;
+ const svg=el.querySelector("svg"),past=days.map((x,i)=>({x,i})).filter(o=>!o.x.fut),items=past.map(o=>({x:28+o.x.col*(cs+gap)+cs/2+o.x.row*.01,i:o.i}));
+ const label=k=>{const x=days[items[k].i];return`${fmtD(x.d)}: ${x.v?x.v.n.join(", ")+(x.v.t?` · ${Math.round(x.v.t).toLocaleString()} lb`:"")+(x.v.m?` · ${x.v.m} min sport`:""):"rest"}`};
+ const place=k=>{svg.querySelectorAll("rect.c.on").forEach(r=>r.classList.remove("on"));const g=svg.querySelector("#hmTip");if(k<0){g.innerHTML="";return}const x=days[items[k].i],r=svg.querySelector(`rect.c[data-i="${items[k].i}"]`);if(r)r.classList.add("on");
+  const cx=28+x.col*(cs+gap)+cs/2,cy=18+x.row*(cs+gap);const t=x.v?`${fmtS(x.d)} · ${x.v.n[0]}${x.v.n.length>1?" +"+(x.v.n.length-1):""}`:`${fmtS(x.d)} · rest`;g.innerHTML=tipSvg(cx,cy,W,t)};
+ // pick by both axes: use rect hit instead of x-only
+ scrub(svg,items,place,label);svg.onpointermove=e=>{const r=e.target.closest&&e.target.closest("rect.c");if(r){const k=items.findIndex(o=>o.i===+r.dataset.i);if(k>=0)place(k)}};svg.onpointerdown=svg.onpointermove;
+ svg.onkeydown=(e=>{let k=items.findIndex(o=>svg.querySelector(`rect.c.on[data-i="${o.i}"]`));const mv={ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1}[e.key];if(mv!=null){e.preventDefault();k=Math.max(0,Math.min(items.length-1,(k<0?items.length-1:k+mv)));place(k);const lv2=$("#chartLive");if(lv2)lv2.textContent=label(k)}else if(e.key==="Escape")place(-1)})}
+const PLATES={kg:[[25,"#E5322B",1],[20,"#2F6FDE",1],[15,"#F2C14E",1],[10,"#2FA36B",1],[5,"#E9E9E4",.62],[2.5,"#E5322B",.5],[2,"#2F6FDE",.46],[1.5,"#F2C14E",.42],[1,"#2FA36B",.38],[.5,"#E9E9E4",.34]],lb:[[55,"#E5322B",1],[45,"#2F6FDE",1],[35,"#F2C14E",1],[25,"#2FA36B",1],[10,"#E9E9E4",1],[5,"#8E8E93",.5],[2.5,"#8E8E93",.4]]};
+let loadW=null;
+function renderLoader(w){const el=$("#loader");if(!el)return;const u=unit,bar=u==="lb"?45:20;if(w==null||!isFinite(w)){el.innerHTML="";return}loadW=w;
+ let side=(w-bar)/2;const used=[];if(side>0)PLATES[u].forEach(([p,c,h])=>{while(side>=p-1e-9&&used.length<14){used.push([p,c,h]);side-=p}});const left=Math.round(side*2*100)/100;
+ const H=86,cy=48,thick=p=>p>=10?14:p>=5?10:7;let x=196,g="";
+ used.forEach(([p,c,h],i)=>{const t=thick(p),hh=H*h;g+=`<g class="lp" style="--d:${i*.07}s;--from:60px"><rect x="${x}" y="${cy-hh/2}" width="${t}" height="${hh}" rx="2.5" fill="${c}" stroke="#000" stroke-opacity=".4"/></g>`;
+  g+=`<g class="lp" style="--d:${i*.07}s;--from:-60px"><rect x="${352-x-t}" y="${cy-hh/2}" width="${t}" height="${hh}" rx="2.5" fill="${c}" stroke="#000" stroke-opacity=".4"/></g>`;x+=t+1.5});
+ const per=used.map(u2=>u2[0]);const grp=[];per.forEach(p=>{const l=grp[grp.length-1];if(l&&l[0]===p)l[1]++;else grp.push([p,1])});
+ el.innerHTML=`<div class="lt"><b>${w} ${u}</b><span class="meta">${u==="lb"?"45 lb":"20 kg"} bar, no collars</span></div>
+ <svg viewBox="0 0 352 96" role="img" aria-label="Barbell loaded to ${w} ${u}: each side ${grp.map(([p,n])=>n>1?`${n} × ${p}`:`${p}`).join(", ")||"empty"}"><rect x="4" y="${cy-3}" width="344" height="6" rx="3" style="fill:var(--bar)"/><rect x="148" y="${cy-4}" width="56" height="8" rx="2" style="fill:var(--bar2)"/><rect x="186" y="${cy-12}" width="9" height="24" rx="2" style="fill:var(--bar)"/><rect x="157" y="${cy-12}" width="9" height="24" rx="2" style="fill:var(--bar)"/>${g}</svg>
+ <p>Each side: <strong>${grp.length?grp.map(([p,n])=>n>1?`${n} × ${p}`:`${p}`).join(" + "):"nothing, just the bar"}</strong>${left>0?` · ${left} ${u} can't be loaded with standard plates`:""}${w<bar?` · that's under the bar weight`:""}</p>
+ <div class="cw"><label class="visually-hidden" for="ldW">Load any weight in ${u}</label><input id="ldW" type="number" inputmode="decimal" step="0.5" placeholder="Load any weight (${u})"><button id="ldGo">Load</button></div>`;
+ $("#ldGo").onclick=()=>{const v=parseFloat($("#ldW").value);if(isFinite(v)&&v>0){document.querySelectorAll("#pct button").forEach(b=>b.setAttribute("aria-pressed","false"));renderLoader(Math.round(v*2)/2)}};
+ $("#ldW").onkeydown=e=>{if(e.key==="Enter")$("#ldGo").click()}}
 
 function renderAll(){const d=drafts[day];if(d&&!d.used)drafts[day]=build(day);renderHead();renderDays();renderLog();renderHist();renderProg();renderCoach()}
 
@@ -191,8 +239,10 @@ function renderMaxes(){if(!$("#maxBody"))return;document.querySelectorAll("#maxP
 const ms=maxes.slice().sort((a,b)=>a.name.localeCompare(b.name));
 $("#maxBody").innerHTML=ms.length?ms.map(m=>`<tr><td>${esc(m.name)}</td><td><b>${toU(+m.kg)} ${unit}</b> <span class="meta">${esc(fmtS(m.date))}</span></td><td style="text-align:right"><button class="x" data-mxedit="${esc(m.id)}" aria-label="Edit ${esc(m.name)}">✎</button> <button class="x" data-mxdel="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">×</button></td></tr>`).join(""):'<tr><td colspan="3" class="hint">No maxes yet. Add your snatch, clean &amp; jerk and squats below.</td></tr>';
 const sel=$("#pctSel"),cur=sel.value;sel.innerHTML=ms.length?ms.map(m=>`<option value="${esc(m.id)}"${m.id===cur?" selected":""}>${esc(m.name)}</option>`).join(""):"<option>Add a max first</option>";renderPct();if(!$("#mxDate").value)$("#mxDate").value=today();$("#mxDate").max=today()}
-function renderPct(){const m=maxes.find(x=>x.id===$("#pctSel").value);if(!m){$("#pct").innerHTML="";return}const base=toU(+m.kg),step=unit==="lb"?5:1;
-$("#pct").innerHTML=[50,60,65,70,75,80,85,90,95,100,102,105].map(p=>`<div><b>${Math.round(base*p/100/step)*step}</b><small>${p}%</small></div>`).join("")}
+function renderPct(){const m=maxes.find(x=>x.id===$("#pctSel").value);if(!m){$("#pct").innerHTML="";renderLoader(null);return}const base=toU(+m.kg),step=unit==="lb"?5:1;
+const ws=[50,60,65,70,75,80,85,90,95,100,102,105].map(p=>[p,Math.round(base*p/100/step)*step]);const sel0=ws.find(x=>x[1]===loadW)?loadW:ws[5][1];
+$("#pct").innerHTML=ws.map(([p,w])=>`<button type="button" data-lw="${w}" aria-pressed="${w===sel0}" aria-label="${p}%: ${w} ${unit}. Show plates"><b>${w}</b><small>${p}%</small></button>`).join("");
+$("#pct").onclick=e=>{const b=e.target.closest("[data-lw]");if(!b)return;document.querySelectorAll("#pct button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderLoader(+b.dataset.lw)};renderLoader(sel0)}
 function renderRecentPRs(){const el=$("#rprs");if(!el)return;const m30=addD(today(),-30),out=[];sessions.filter(s=>s.date>=m30).forEach(s=>(s.ex||[]).forEach(e=>{if(isPR(e.name,s)){const bs=e.sets.slice().sort((a,b)=>(Number(b.w)>0?e1(b):+b.r)-(Number(a.w)>0?e1(a):+a.r))[0];out.push({d:s.date,n:e.name,b:bs})}}));
 el.innerHTML=out.length?out.map(x=>`<li><span><span class="d">${esc(fmtS(x.d))}</span> <b>${esc(x.n)}</b></span><span>${esc(fmtR(x.b))} <span class="pr">PR</span></span></li>`).join(""):'<li class="hint">No PRs in the last 30 days yet. Beat a past best and it shows up here.</li>'}
 function printProgram(){const days=[1,2,3,4,5,6];$("#printArea").innerHTML=`<h1>Lift log program</h1><p>Weekly plan · resets every Monday · RPE targets in brackets · printed ${esc(fmtD(today()))}</p>`+days.map(n=>{const P=PROGRAM[n],w=WARM[P.n]||[];return`<div class="day"><h2>Day ${n} · ${esc(P.n)}, ${esc(P.f)}</h2>${w.length?`<p><b>Warm-up:</b> ${w.map(esc).join(" · ")}</p>`:""}<table><thead><tr><th>Exercise</th><th>Sets × reps</th><th>Start</th><th>Notes</th></tr></thead><tbody>${P.x.map(([nm,st,r,wt,c])=>`<tr><td>${esc(nm)}</td><td>${st} × ${esc(r)} [RPE ${esc(rpeFor(nm,r))}]</td><td>${wt?wt+" lb":"BW"}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>`}).join("");
@@ -556,7 +606,7 @@ enqueue(async()=>{try{await putBw({date:today(),lb:Math.round(v*10)/10});$("#bwI
 function tickClock(){const d=drafts[day];$("#clock").textContent=d&&d.start&&wd===today()?`Workout time ${Math.floor((Date.now()-d.start)/60000)} min`:""}
 setInterval(tickClock,20000);
 
-function show(t){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["log","hist","prog","coach","help"].forEach(id=>$("#"+id).hidden=id!==t);if(t==="help")renderAcct();if(t==="prog")renderProg();if(t==="coach"){setDates();renderCoach()}if(t==="hist")renderCal();try{window.scrollTo(0,0)}catch(e){}}
+function show(t){requestAnimationFrame(moveInd);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["log","hist","prog","coach","help"].forEach(id=>$("#"+id).hidden=id!==t);if(t==="help")renderAcct();if(t==="prog")renderProg();if(t==="coach"){setDates();renderCoach()}if(t==="hist")renderCal();try{window.scrollTo(0,0)}catch(e){}}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)show(b.dataset.tab)});
 
 renderAll();

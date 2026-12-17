@@ -63,12 +63,13 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .mthumbs{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 4px}.sess .mthumbs{padding:6px 0 0}.mref{display:block}.mref img,.mref video{display:block;width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}.mref video{width:180px}.mref.off{font-size:13px;color:var(--mute)}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;font:12pt/1.4 var(--font)}#printArea h1{font-size:22pt;margin:0 0 4pt}#printArea h2{font-size:15pt;margin:14pt 0 2pt;page-break-after:avoid}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #999;padding:3pt 4pt;text-align:left;vertical-align:top}#printArea .day{page-break-inside:avoid}}
 </style>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top"><div class="wrap">
 <div class="brandrow"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10"/></svg></span><h1>Lift log</h1><button class="iconb" id="themeBtn" aria-label="Switch to light mode"></button><button class="helpb" id="helpBtn" aria-label="Help: how Lift log works">?</button></div>
 <p id="nextLine">Loading your log…</p>
 <div class="wbar" id="wbar"></div>
 </div></header>
-<div class="tabbar"><div class="wrap"><nav class="tabs" role="tablist" aria-label="Sections">
+<div class="tabbar"><div class="wrap"><nav class="tabs ind" role="tablist" aria-label="Sections"><span id="tabInd" aria-hidden="true"></span>
 <button role="tab" data-tab="log" aria-selected="true">Log</button>
 <button role="tab" data-tab="hist" aria-selected="false">Calendar</button>
 <button role="tab" data-tab="prog" aria-selected="false">Progress</button>
@@ -216,14 +217,15 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .hint{color:var(--mute);font-size:14px;margin:2px 0}
 @media(max-width:420px){.stat .num{font-size:30px}.top h1{font-size:38px}}
 </style>
-<section id="prog" class="wrap" hidden>
+<section id="prog" class="wrap" hidden><p class="visually-hidden" id="chartLive" aria-live="polite"></p>
 <div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div><div class="stat"><div class="num" id="sLife">0</div><small>lb lifted, all time</small></div><div class="stat"><div class="num" id="sStreak">0</div><small>week streak (3+ lifts)</small></div></div>
+<div class="panel"><div class="ph"><h2>Training heatmap</h2></div><p class="hint">Last 16 weeks. Brighter means more pounds moved plus sport minutes. Tap a day, or focus the chart and use the arrow keys.</p><div class="hm" id="hm"></div></div>
 <div class="panel"><h2>Recent PRs</h2><p class="hint">New bests in the last 30 days.</p><ul class="hl" id="rprs"></ul></div>
 <div class="panel" id="maxP"><div class="ph"><h2>Maxes</h2><div class="seg" role="group" aria-label="Units for maxes"><button data-u="kg">kg</button><button data-u="lb">lb</button></div></div><p class="hint">Barbell 1-rep maxes for the platform and SBD blocks. The coach reads these too.</p>
 <table class="prs"><thead><tr><th>Lift</th><th>Max</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="maxBody"></tbody></table>
 <div class="form"><label>Lift<input id="mxName" list="mxList" placeholder="Snatch" maxlength="40" autocomplete="off"></label><label>Max, <span id="mxU">kg</span><input id="mxW" type="number" inputmode="decimal" step="0.5" placeholder="100"></label><label class="full">Date<input type="date" id="mxDate"></label><button id="mxAdd">Save max</button></div>
 <datalist id="mxList"><option>Snatch</option><option>Clean &amp; Jerk</option><option>Clean</option><option>Jerk</option><option>Power snatch</option><option>Power clean</option><option>Back squat</option><option>Front squat</option><option>Deadlift</option><option>Bench press</option><option>Push press</option><option>Strict press</option><option>Snatch pull</option><option>Clean pull</option></datalist>
-<h3>Percentages</h3><select id="pctSel" aria-label="Lift to show percentages for"></select><div class="pct" id="pct"></div></div>
+<h3>Percentages</h3><select id="pctSel" aria-label="Lift to show percentages for"></select><div class="pct" id="pct"></div><div class="loader" id="loader"></div></div>
 <div class="panel"><h2>Exercise progress</h2><select id="exSel" aria-label="Exercise"></select><p class="hint" id="exHint"></p><div class="fig"><svg id="exChart" role="img" aria-label="Exercise progress chart"></svg></div><h3>Every workout for this exercise</h3><ul class="hl" id="exLog"></ul></div>
 <div class="panel"><h2>Weekly volume</h2><p class="hint">Total pounds moved (weight × reps) per week, last 8 weeks.</p><div id="vol"></div></div>
 <div class="panel"><h2>Personal records</h2><table class="prs"><thead><tr><th>Exercise</th><th>Best set</th></tr></thead><tbody id="prBody"></tbody></table></div>
@@ -320,7 +322,7 @@ h1,h2,h3,.num{font-family:var(--font);font-weight:700;letter-spacing:-.025em}
 .iconb,.top .helpb{position:static;width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center;font-size:17px;font-weight:600;padding:0}
 .iconb:hover,.top .helpb:hover{border-color:var(--ink)}
 .iconb svg{width:18px;height:18px}
-.top p{color:var(--mute);margin:10px 0 14px;padding:0;font-size:16px}
+.top p{color:color-mix(in srgb,var(--ink) 72%,transparent);margin:10px 0 14px;padding:0;font-size:16px}
 /* glass tab bar */
 .tabbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line);padding:8px 0}
 .tabs{display:flex;gap:2px;background:var(--card2);padding:4px;border-radius:999px;border:1px solid var(--line)}
@@ -434,6 +436,62 @@ details.mlist summary{cursor:pointer;color:var(--blue);font-weight:600;min-heigh
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){.pl.anim{animation:none}.bbstage svg,.bodycard{transition:none}.mz.hot *{animation:none}}
 </style>
+<style>
+/* ---------- dark theme depth + motion, round 2 ---------- */
+.stats{grid-template-columns:repeat(6,minmax(0,1fr))}.stats .stat{grid-column:span 2}.stats .stat:nth-child(n+4){grid-column:span 3}
+body{position:relative}
+:root{--line2:light-dark(#B8B8BD,#3A3A3E);--hi:light-dark(rgba(255,255,255,0),rgba(255,255,255,.06))}
+body{background:var(--bg)}
+.aurora{position:absolute;inset:0 0 auto 0;height:620px;z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.2}
+.aurora i:nth-child(1){width:420px;height:300px;left:-80px;top:-120px;background:#2997FF;animation:drift1 22s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:360px;height:260px;right:-100px;top:-60px;background:#E5322B;animation:drift2 26s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:300px;height:220px;left:30%;top:120px;background:#5AD8FF;opacity:.1;animation:drift1 30s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(120px,60px) scale(1.15)}}@keyframes drift2{to{transform:translate(-140px,80px) scale(1.2)}}
+:root[data-theme=light] .aurora i{opacity:.1}
+.ex,.panel,.tile,.sess,.stat,.gate,.warm,.rbar,.wbar{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--card)),var(--card) 140px);box-shadow:inset 0 1px 0 var(--hi),var(--shadow)}
+@media (hover:hover){.panel,.ex,.stat,.tile,.sess{transition:border-color .25s,transform .25s}.panel:hover,.ex:hover,.stat:hover,.tile:hover,.sess:hover{border-color:var(--line2)}}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px;box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 22%,transparent)}
+.stat .num{background:linear-gradient(180deg,var(--ink) 30%,color-mix(in srgb,var(--ink) 55%,var(--blue)));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (forced-colors:active){.stat .num{color:CanvasText;background:none}}
+/* sliding tab indicator */
+.tabs{position:relative}
+#tabInd{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--card);box-shadow:inset 0 1px 0 var(--hi),0 2px 10px rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.3,1.25,.5,1),width .45s cubic-bezier(.3,1.25,.5,1);z-index:0}
+.tabs button{position:relative;z-index:1}
+.tabs.ind button[aria-selected=true]{background:none;box-shadow:none}
+/* charts */
+.fig svg:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:8px}
+.ln{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--blue) 70%,transparent))}
+.ln.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dash 1.2s cubic-bezier(.2,.7,.1,1) forwards}
+@keyframes dash{to{stroke-dashoffset:0}}
+.cht-tip rect{fill:var(--card2);stroke:var(--line2)}
+.cht-tip text{fill:var(--ink);font:600 12px var(--font)}
+.vb i{background:linear-gradient(90deg,var(--blue),var(--rg3));transform-origin:left;animation:grow .9s cubic-bezier(.2,.7,.1,1) both;border-radius:6px}
+.vb.now i{box-shadow:0 0 14px color-mix(in srgb,var(--rg3) 60%,transparent)}
+.vb.now span{color:var(--ink);font-weight:600}
+@keyframes grow{from{transform:scaleX(0)}}
+/* heatmap */
+.hm{position:relative}
+.hm svg{width:100%;height:auto;display:block;overflow:visible}
+.hm rect.c{rx:3;transition:filter .15s}
+.hm rect.c.on{stroke:var(--ink);stroke-width:1.5}
+.hm .lv0{fill:var(--card2)}.hm .lv1{fill:color-mix(in srgb,var(--blue) 28%,var(--card2))}.hm .lv2{fill:color-mix(in srgb,var(--blue) 52%,var(--card2))}.hm .lv3{fill:color-mix(in srgb,var(--blue) 78%,var(--card2))}.hm .lv4{fill:var(--rg3);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--rg3) 70%,transparent))}
+.hmleg{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:12px;color:var(--mute);margin-top:6px}.hmleg svg{width:84px;height:14px}
+.hmsum{font-size:14px;color:var(--mute);margin:8px 0 0}.hmsum b{color:var(--ink)}
+/* plate loader */
+.pct button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;color:var(--ink);min-height:52px;transition:border-color .2s,background .2s}
+.pct button[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,var(--card2))}.pct button[aria-pressed=true] small{color:var(--ink)}
+.pct button b{display:block;font-size:20px;line-height:1.1;letter-spacing:-.02em}.pct button small{color:var(--mute);font-size:12px}
+.loader{margin-top:12px;padding:14px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}
+.loader svg{width:100%;height:auto;display:block;overflow:visible}
+.loader .lt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.loader .lt b{font-size:26px;letter-spacing:-.03em}
+.loader p{margin:6px 0 0;font-size:14px;color:var(--mute)}.loader p strong{color:var(--ink)}
+.loader .cw{display:flex;gap:8px;margin-top:10px}.loader .cw input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+.loader .cw button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600}
+.lp{animation:plateIn .7s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d)}
+@media (prefers-reduced-motion:reduce){.aurora i,.ln.draw,.vb i,.lp{animation:none!important}.ln.draw{stroke-dashoffset:0}#tabInd{transition:none}}
+</style>
 <section id="help" class="wrap" hidden><div class="panel"><h2>How Lift log works</h2><dl class="faq">
 <dt>What do I do first?</dt><dd>Open Log. Do the 15-second ready check, then work down the list. Your next set is highlighted in blue.</dd>
 <dt>What are the gray numbers?</dt><dd>Targets. Type what you actually did, or tap ✓ to log the target as-is. The next set adjusts from what you enter.</dd>
@@ -452,8 +510,8 @@ details.mlist summary{cursor:pointer;color:var(--blue);font-weight:600;min-heigh
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612171813"></script>
-<script src="backend.js?v=202612171813"></script>
-<script src="claude-client.js?v=202612171813"></script>
-<script src="app.js?v=202612171813"></script>
+<script src="config.js?v=202612171840"></script>
+<script src="backend.js?v=202612171840"></script>
+<script src="claude-client.js?v=202612171840"></script>
+<script src="app.js?v=202612171840"></script>
 </body></html>
