@@ -131,15 +131,15 @@
   function showGate(again) {
     if (gate) { gate.hidden = false; return; }
     const css = document.createElement("style");
-    css.textContent = `.authg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg,#f3f1ec) 92%,transparent);backdrop-filter:blur(6px)}
+    css.textContent = `.authg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg,#f3f1ec) 92%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
 .authg .box{width:100%;max-width:420px;background:var(--card,#fff);color:var(--ink,#16171a);border:1px solid var(--line,#e2dfd8);border-radius:20px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
-.authg h2{margin:0;font:700 34px/1.1 "Barlow Condensed","Atkinson Hyperlegible",sans-serif}.authg p{margin:6px 0 16px;color:var(--mute,#5c6068)}
-.authg button,.authg input{width:100%;min-height:50px;border-radius:12px;font:600 16px "Atkinson Hyperlegible",system-ui,sans-serif}
+.authg h2{margin:0;font:700 34px/1.1 var(--font,Inter,system-ui,sans-serif);letter-spacing:-.035em}.authg p{margin:6px 0 16px;color:var(--mute,#5c6068)}
+.authg button,.authg input{width:100%;min-height:50px;border-radius:999px;font:600 16px var(--font,Inter,system-ui,sans-serif)}
 .authg .g{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line,#e2dfd8);background:var(--card,#fff);color:var(--ink,#16171a)}
 .authg .gwrap{display:flex;justify-content:center;min-height:44px}
 .authg .or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mute,#5c6068);font-size:14px}.authg .or::before,.authg .or::after{content:"";flex:1;height:1px;background:var(--line,#e2dfd8)}
-.authg input{border:1.5px solid var(--line,#e2dfd8);background:var(--bg,#f3f1ec);color:var(--ink,#16171a);padding:0 14px;font-weight:400;margin-bottom:8px}
-.authg .em{border:0;background:var(--ink,#16171a);color:var(--bg,#f3f1ec)}.authg .guest{margin-top:12px;border:1.5px dashed var(--line,#e2dfd8);background:none;color:var(--mute,#5c6068)}
+.authg input{border:1px solid var(--line,#e2dfd8);background:var(--card2,#f3f1ec);border-radius:14px;color:var(--ink,#16171a);padding:0 14px;font-weight:400;margin-bottom:8px}
+.authg .em{border:0;background:#0071E3;color:#fff}.authg .guest{margin-top:12px;border:1px solid var(--line,#e2dfd8);background:none;color:var(--mute,#5c6068)}
 .authg .msg{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--ink,#16171a)}`;
     document.head.append(css);
     gate = document.createElement("div");
