@@ -2,38 +2,69 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lift log</title>
-<meta name="claude:search" content="A personal workout logging app for a six-day upper-body dumbbell and pull-up program, in the style of TrainHeroic. Log weight, reps and RPE for every set next to last time's numbers, save each exercise as you go, get next-step suggestions and PR badges, do a readiness check-in, time the session, and browse a weekly calendar, per-exercise history, progress charts, weekly volume and bodyweight. Adapts each next set's weight and reps from your RPE, a pre-workout ready check and past workouts, with a 50 lb dumbbell cap. A Coach tab adds an AI weekly check-in and ask-your-coach box, status tiles for training load, readiness, bodyweight trend, food and strength, a sports and activity log (basketball, sprints, wrestling, boxing) and MyFitnessPal CSV import. Plate-red header, ruled set rows. Also called a lifting tracker, gym log or workout journal.">
+<meta name="claude:search" content="A personal workout logging app for a six-day upper-body dumbbell and pull-up program, in the style of TrainHeroic. Log weight, reps and RPE for every set next to last time's numbers, save each exercise as you go, get next-step suggestions and PR badges, do a readiness check-in, time the session, and browse a weekly calendar, per-exercise history, progress charts, weekly volume and bodyweight. Adapts each next set's weight and reps from your RPE, a pre-workout ready check and past workouts, with a 50 lb dumbbell cap. A Coach tab adds an AI weekly check-in and ask-your-coach box, status tiles for training load, readiness, bodyweight trend, food and strength, a sports and activity log (basketball, sprints, wrestling, boxing) and MyFitnessPal CSV import. Borrowed from Endless Strength: per-day warm-ups, exercise swaps, reordering, exercise notes, a barbell maxes table with kg/lb and percentages, recent PRs, a printable program and a help page. Plate-red header, ruled set rows. Also called a lifting tracker, gym log or workout journal.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a shipped training app, terse and confident
    IDEA: a lifter's training log book, one ruled row per set, last time's numbers beside this time's
    PICTURE: today's workout itself, sets as ruled rows with big numbers
-   COLOUR and TYPE: plate-red header field, ink on white, plate-blue charts; Barlow Condensed + Inter
+   COLOUR and TYPE: plate-red header field, ink on white, plate-blue charts; Barlow Condensed + Atkinson Hyperlegible
    LAYOUT: red header with what's up next, tabs, one column up to 760px */
-:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#121315);--card:light-dark(#ffffff,#1b1d20);--ink:light-dark(#16171a,#eef0f2);--mute:light-dark(#5f636a,#9aa0a8);--line:light-dark(#e3e1dc,#2c2f34);--red:#d8352a;--blue:light-dark(#2456c9,#7aa2ff);--ok:light-dark(#1d7a46,#4cc38a);--gold:light-dark(#9a6a00,#f2c14e)}
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#121315);--card:light-dark(#ffffff,#1b1d20);--ink:light-dark(#16171a,#eef0f2);--mute:light-dark(#5f636a,#9aa0a8);--line:light-dark(#e3e1dc,#2c2f34);--red:#d8352a;--blue:light-dark(#2456c9,#7aa2ff);--ok:light-dark(#1d7a46,#4cc38a);--gold:light-dark(#9a6a00,#f2c14e);--redt:light-dark(#c22f25,#ff6b5e);--onc:light-dark(#fff,#121315)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-weight:700;letter-spacing:.2px}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}[hidden]{display:none!important}
-.pr{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--gold);color:var(--card);font:700 13px/1.5 Inter,sans-serif;vertical-align:3px}
+.pr{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--gold);color:var(--card);font:700 13px/1.5 "Atkinson Hyperlegible",sans-serif;vertical-align:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
 .top{background:var(--red);color:#fff;padding:22px 0 0}
 .top h1{margin:0;font-size:44px;line-height:1.05}
-.top p{margin:2px 0 14px;font-size:16px;opacity:.95}
+.top p{margin:2px 0 14px;font-size:16px;padding-right:56px}
 .tabs{display:flex;gap:4px}
 .tabs button{flex:1;min-height:46px;border:0;border-radius:10px 10px 0 0;background:rgba(0,0,0,.2);color:#fff;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .status{font-size:14px;color:var(--mute);padding:8px 0 0;min-height:22px}
 </style>
+
+<style>
+.tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 16px 0}
+.tools button{min-height:44px;min-width:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-size:14px;font-weight:700}
+.tools button[disabled]{opacity:.35;cursor:default}
+.tools button[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}
+.swaps,.exnote{padding:10px 16px 12px;border-top:1px solid var(--line)}
+.swaps{display:flex;flex-wrap:wrap;gap:8px}.swaps p{flex-basis:100%;margin:0;font-size:14px;color:var(--mute)}
+.swaps button{min-height:44px;padding:0 12px;border:1.5px solid var(--blue);border-radius:10px;background:none;color:var(--blue);font-weight:700}
+.swaps .own{display:flex;gap:8px;flex-basis:100%}.swaps input{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px;color:var(--ink)}
+.exnote textarea{min-height:64px;margin:0}
+.warm{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;margin:12px 0}
+.warm summary{cursor:pointer;list-style:none;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px}
+.warm summary::-webkit-details-marker{display:none}.warm h3{margin:0;font-size:23px}.warm .meta{white-space:normal}
+.warm label{display:flex;gap:12px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:16px;min-height:48px;cursor:pointer}
+.warm input{width:24px;height:24px;flex:none}.warm label.dn2{color:var(--mute);text-decoration:line-through}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;min-width:52px;border:0;background:var(--bg);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.pct div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.pct b{display:block;font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:22px;line-height:1.1}.pct small{color:var(--mute);font-size:13px}
+.top .wrap{position:relative}
+.helpb{position:absolute;right:16px;top:0;min-width:44px;min-height:44px;border:2px solid rgba(255,255,255,.85);border-radius:50%;background:none;color:#fff;font-weight:700;font-size:20px}
+.faq dt{font-weight:700;margin-top:14px;font-size:17px}.faq dd{margin:2px 0 0;color:var(--ink)}
+.rbar .rb{display:flex;gap:6px}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;font:12pt/1.4 "Atkinson Hyperlegible",sans-serif}#printArea h1{font-size:22pt;margin:0 0 4pt}#printArea h2{font-size:15pt;margin:14pt 0 2pt;page-break-after:avoid}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #999;padding:3pt 4pt;text-align:left;vertical-align:top}#printArea .day{page-break-inside:avoid}}
+</style>
 <header class="top"><div class="wrap">
 <h1>Lift log</h1>
+<button class="helpb" id="helpBtn" aria-label="Help: how Lift log works">?</button>
 <p id="nextLine">Loading your log…</p>
 <nav class="tabs" role="tablist" aria-label="Sections">
 <button role="tab" data-tab="log" aria-selected="true">Log</button>
@@ -47,20 +78,21 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .drow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .drow label{font-size:14px;color:var(--mute)}
 .drow input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:16px}
-.back{font-size:14px;color:var(--red);font-weight:600}
+.back{font-size:14px;color:var(--redt);font-weight:600}
 .clock{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
 .days{display:flex;gap:8px;overflow-x:auto;padding:10px 0 6px;scroll-snap-type:x mandatory}
 .days button{flex:none;scroll-snap-align:start;min-height:48px;padding:6px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:left;line-height:1.2;font-weight:600}
 .days button small{display:block;color:var(--mute);font-size:13px;font-weight:500}
 .days button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-.days button[aria-pressed=true] small{color:inherit;opacity:.75}
-.nx{color:var(--red);font-weight:600}
+.days button[aria-pressed=true] small{color:inherit}
+.nx{color:var(--redt);font-weight:600}
+.days button[aria-pressed=true] .nx{color:inherit;text-decoration:underline}
 .gate{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px;margin:10px 0}
 .gate h2{margin:0;font-size:30px;line-height:1.1}
 .gate .q{display:flex;align-items:center;gap:6px;padding:8px 0;flex-wrap:wrap;border-top:1px solid var(--line)}
 .gate .q span{flex:1 1 150px;font-size:15px;font-weight:500}.gate .q small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .gate .q button{width:42px;min-height:42px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);font-weight:600}
-.gate .q button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.gate .q button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onc)}
 .bootl{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.bootl input{width:22px;height:22px}
 .gb{display:flex;gap:8px;align-items:center}.gb .main{margin:0;flex:1}
 .rbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;margin:8px 0;font-size:14px}
@@ -71,7 +103,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .cue{padding:0 16px;font-size:14px;color:var(--mute);margin:0}
 .rpeh{font-size:13px;color:var(--mute);margin:10px 0 0}
 .adv{margin:6px 16px 8px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:14px}
-.adv .dir{font-family:Inter,sans-serif;font-size:14px;font-weight:600}
+.adv .dir{font-family:"Atkinson Hyperlegible",sans-serif;font-size:14px;font-weight:600}
 .row input{color:var(--ink)}
 .adv b{font-family:"Barlow Condensed";font-size:19px;font-weight:700}
 .lbl,.row{display:grid;grid-template-columns:22px minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 44px;gap:5px;align-items:center;padding:5px 16px}
@@ -85,12 +117,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .row.nx{background:color-mix(in srgb,var(--blue) 9%,transparent);box-shadow:inset 3px 0 0 var(--blue)}
 .row input.rp{background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
 .chk{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px;font-weight:700}
-.row.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.row.done .chk{background:var(--ok);border-color:var(--ok);color:var(--onc)}
 .exf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 16px 14px;border-top:1px solid var(--line)}
 .exf select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:15px}
 .ghost{min-height:44px;padding:0 12px;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute)}
 .save{margin-left:auto;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
-.save.ok{background:var(--ok);color:#fff}
+.save.ok{background:var(--ok);color:var(--onc)}
 .exhist{border-top:1px solid var(--line);padding:6px 16px 12px;font-size:14px}
 .hl{list-style:none;margin:0;padding:0}
 .hl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -108,7 +140,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <div class="drow"><label for="wDate">Workout date</label><input type="date" id="wDate"><span class="back" id="backNote"></span><span class="clock" id="clock"></span></div>
 <div class="days" id="days" aria-label="Workout day"></div>
 <div class="gate" id="gate" hidden><h2>Ready check</h2><p class="hint">15 seconds. Your answers set today's weights and reps.</p><div id="gateRows"></div><label class="bootl"><input type="checkbox" id="bootChk"> In the boot today (no leg drive on bench)</label><div class="gb"><button class="main" id="gateGo">Start workout</button><button class="ghost" id="gateSkip">Skip</button></div></div>
-<div class="rbar" id="rbar" hidden><span id="rbarTxt"></span><button class="ghost" id="rbarEdit">Redo check</button></div>
+<div class="rbar" id="rbar" hidden><span id="rbarTxt"></span><span class="rb"><button class="ghost" id="rbarAsk">Ask coach</button><button class="ghost" id="rbarEdit">Redo check</button></span></div>
 <div id="work">
 <p class="rpeh">RPE is how hard a set felt. 10 = nothing left, 9 = 1 rep left, 8 = 2 left, 7 = 3 left. Gray italic numbers are targets. Type your actual reps and RPE (or tap ✓ to log the targets) and the next set adjusts.</p>
 <div id="exList"></div>
@@ -131,7 +163,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .cal .pl{font-size:12px;color:var(--mute)}
 .cal .done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
 .cal .done .pl{color:var(--ok);font-weight:600}
-.cal .miss .pl{color:var(--red)}
+.cal .miss .pl{color:var(--redt)}
 .cal .today{outline:2px solid var(--ink);outline-offset:1px}
 .wsum{font-size:14px;color:var(--mute);margin:8px 0 0}
 .sess{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0}
@@ -142,8 +174,8 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .sess ul{margin:0;padding:0 16px 8px 34px}.sess li{margin:4px 0}
 .sess .nt{margin:0 16px 10px;color:var(--mute);font-size:14px;white-space:pre-wrap}
 .acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 14px;align-items:center}
-.danger{min-height:44px;padding:0 14px;border:1.5px solid var(--red);border-radius:10px;background:none;color:var(--red)}
-.danger.solid{background:var(--red);color:#fff}
+.danger{min-height:44px;padding:0 14px;border:1.5px solid var(--redt);border-radius:10px;background:none;color:var(--redt)}
+.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
 .empty{padding:32px 8px;color:var(--mute);text-align:center}
 @media(max-width:480px){.cal{gap:3px}.cal button{min-height:72px;padding:4px 1px}.cal .pl{font-size:11px}}
 </style>
@@ -151,6 +183,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <div class="wk"><button id="wkPrev" aria-label="Previous week">‹</button><b id="wkLbl"></b><button id="wkNext" aria-label="Next week">›</button></div>
 <div class="cal" id="cal"></div>
 <p class="wsum" id="wsum"></p>
+<button class="ghost" id="printBtn" style="margin-top:8px">Print the program</button>
 <div id="histList"></div>
 </section>
 
@@ -178,6 +211,12 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </style>
 <section id="prog" class="wrap" hidden>
 <div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div></div>
+<div class="panel"><h2>Recent PRs</h2><p class="hint">New bests in the last 30 days.</p><ul class="hl" id="rprs"></ul></div>
+<div class="panel" id="maxP"><div class="ph"><h2>Maxes</h2><div class="seg" role="group" aria-label="Units for maxes"><button data-u="kg">kg</button><button data-u="lb">lb</button></div></div><p class="hint">Barbell 1-rep maxes for the platform and SBD blocks. The coach reads these too.</p>
+<table class="prs"><thead><tr><th>Lift</th><th>Max</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="maxBody"></tbody></table>
+<div class="form"><label>Lift<input id="mxName" list="mxList" placeholder="Snatch" maxlength="40" autocomplete="off"></label><label>Max, <span id="mxU">kg</span><input id="mxW" type="number" inputmode="decimal" step="0.5" placeholder="100"></label><label class="full">Date<input type="date" id="mxDate"></label><button id="mxAdd">Save max</button></div>
+<datalist id="mxList"><option>Snatch</option><option>Clean &amp; Jerk</option><option>Clean</option><option>Jerk</option><option>Power snatch</option><option>Power clean</option><option>Back squat</option><option>Front squat</option><option>Deadlift</option><option>Bench press</option><option>Push press</option><option>Strict press</option><option>Snatch pull</option><option>Clean pull</option></datalist>
+<h3>Percentages</h3><select id="pctSel" aria-label="Lift to show percentages for"></select><div class="pct" id="pct"></div></div>
 <div class="panel"><h2>Exercise progress</h2><select id="exSel" aria-label="Exercise"></select><p class="hint" id="exHint"></p><div class="fig"><svg id="exChart" role="img" aria-label="Exercise progress chart"></svg></div><h3>Every workout for this exercise</h3><ul class="hl" id="exLog"></ul></div>
 <div class="panel"><h2>Weekly volume</h2><p class="hint">Total pounds moved (weight × reps) per week, last 8 weeks.</p><div id="vol"></div></div>
 <div class="panel"><h2>Personal records</h2><table class="prs"><thead><tr><th>Exercise</th><th>Best set</th></tr></thead><tbody id="prBody"></tbody></table></div>
@@ -185,6 +224,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </section>
 
 <style>
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 4px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 14px;position:relative;overflow:hidden}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
@@ -194,15 +234,15 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .tile small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
 .strl{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .strl li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
-.up{color:var(--ok);font-weight:600}.dn{color:var(--red);font-weight:600}
+.up{color:var(--ok);font-weight:600}.dn{color:var(--redt);font-weight:600}
 .ai{border:2px solid var(--ink)}
 .ai .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ai .go{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:16px}
 .ai .go[disabled]{opacity:.6}
-.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;background:var(--mute)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;color:var(--onc);background:var(--mute)}
 .pill.ok{background:var(--ok)}.pill.watch{background:var(--gold)}.pill.alert{background:var(--red)}
 .rep h3{font-size:19px;margin:14px 0 2px}
-.rep .hd{font-family:"Barlow Condensed",Inter,sans-serif;font-size:24px;font-weight:700;line-height:1.15;margin:8px 0 0}
+.rep .hd{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:24px;font-weight:700;line-height:1.15;margin:8px 0 0}
 .rep ul{margin:2px 0 0;padding-left:20px}.rep li{margin:4px 0}
 .rep .when{color:var(--mute);font-size:13px;margin-top:10px}
 .askbox{display:flex;gap:8px;margin-top:12px}
@@ -220,7 +260,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .alist{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .alist li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .alist li span{flex:1}.alist .d{color:var(--mute);white-space:nowrap}
-.x{min-width:40px;min-height:40px;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--mute);font-size:18px;line-height:1}
+.x{min-width:44px;min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--mute);font-size:18px;line-height:1}
 .imp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
 .imp label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px dashed var(--line);border-radius:10px;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .imp input{position:absolute;width:1px;height:1px;opacity:0}
@@ -250,6 +290,33 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <p class="hint">In MyFitnessPal on the web: Reports › Export Data (Premium). Unzip the email and pick the Nutrition, Progress and Exercise files. Food, weigh-ins and exercise all import.</p>
 <ul class="alist" id="flist"></ul></div>
 </section>
+
+<style>
+/* THEME REFRESH: deeper plate red, warmer paper, softer cards, pill tabs */
+:root{--bg:light-dark(#f3f1ec,#0e0f11);--card:light-dark(#ffffff,#18191c);--line:light-dark(#e2dfd8,#2a2c31);--mute:light-dark(#5c6068,#9aa0a8);--red:#c42d23;--blue:light-dark(#1f56c4,#7aa2ff);--shadow:light-dark(0 1px 2px rgba(22,23,26,.06),none)}
+.top{background:linear-gradient(160deg,#c42d23 0%,#9e2219 100%);padding:20px 0 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px rgba(158,34,25,.18)}
+.top h1{letter-spacing:.5px}
+.tabs{gap:4px;background:rgba(0,0,0,.22);padding:4px;border-radius:14px}
+.tabs button{border-radius:10px;background:none;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.status{padding-top:12px}
+.ex,.panel,.tile,.sess,.stat,.gate,.warm,.rbar{border-radius:16px;box-shadow:var(--shadow)}
+.main{background:linear-gradient(160deg,#c42d23,#9e2219)}
+.ai .go{background:linear-gradient(160deg,#c42d23,#9e2219)}
+.days button[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.adv{border-left:3px solid var(--blue)}
+</style>
+<section id="help" class="wrap" hidden><div class="panel"><h2>How Lift log works</h2><dl class="faq">
+<dt>What do I do first?</dt><dd>Open Log. Do the 15-second ready check, then work down the list. Your next set is highlighted in blue.</dd>
+<dt>What are the gray numbers?</dt><dd>Targets. Type what you actually did, or tap ✓ to log the target as-is. The next set adjusts from what you enter.</dd>
+<dt>What's RPE?</dt><dd>How hard a set felt. 10 = nothing left, 9 = 1 rep left, 8 = 2 left, 7 = 3 left.</dd>
+<dt>Can I change an exercise?</dt><dd>Yes. Use ⇄ Swap for a PowerBlock-friendly option, ↑ ↓ to reorder, and Note for anything worth remembering. Changes only affect today.</dd>
+<dt>Where's the warm-up?</dt><dd>At the top of each day. Tick items off as you go; it's optional.</dd>
+<dt>What does the Coach tab do?</dt><dd>It shows your status at a glance, logs sports and food, imports MyFitnessPal, and has an AI coach. You can also reach it from Ask coach on the Log tab.</dd>
+<dt>Is my data saved?</dt><dd>Inside Claude, everything saves to your account. Anywhere else (like the GitHub version), it saves in that browser only.</dd>
+<dt>Made a mistake?</dt><dd>Edit any number before saving. Saved workouts can be reopened from Calendar with "Add to this workout," and every delete asks you first.</dd>
+</dl><button class="main" id="helpBack" style="margin:14px 0 0">Back to my log</button></div></section>
+<div id="printArea" aria-hidden="true"></div>
 
 <script src="claude-client.js"></script>
 <script src="app.js"></script>

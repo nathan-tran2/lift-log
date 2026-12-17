@@ -10,6 +10,7 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 - **Per-set RPE**, auto-save per exercise, notes, and session RPE.
 - **Calendar** with session history, PR badges, and edit or delete.
 - **Progress** charts: estimated 1RM or reps per exercise, weekly volume, a PR table, and bodyweight.
+- **Borrowed from Endless Strength:** a warm-up card for each day, ⇄ swap for PowerBlock-friendly alternatives, ↑ ↓ reordering, per-exercise notes, a barbell maxes table with kg/lb and a percentage chart, recent PRs, a printable program, and a help page.
 - **Coach** tab: status tiles (lifting, training load as an acute:chronic ratio, readiness, bodyweight trend, food, strength), a sports and activity log, food logging with MyFitnessPal CSV import, and an AI weekly check-in plus ask-your-coach box (runs on the viewer's Claude account inside the artifact).
 
 ## How it runs
@@ -17,6 +18,14 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 `index.html` holds the markup and styles, `claude-client.js` holds the Claude wrapper, and `app.js` holds the app. No build step: open `index.html` in a browser. The live Claude artifact is the same code with `app.js` inlined into one file.
 
 The live copy runs as a Claude artifact, where workouts sync through the artifact's private database. Opened anywhere else, the app falls back to saving in the browser's `localStorage`, so data stays on that device only.
+
+## Accessibility (CSC 454 checklist)
+
+- Atkinson Hyperlegible for body text, chosen for low-vision legibility.
+- WCAG 2.1 AA color contrast in light and dark mode. Every tab passes an axe-core audit (wcag2a, wcag2aa, wcag21aa) with zero violations.
+- Tap targets are at least 44 × 44 px, every input and icon button has a label, and focus is moved sensibly after reordering, swapping and deleting.
+- Nielsen's heuristics: next set highlighted and a status line (visibility of system status), targets shown next to last time's numbers (recognition over recall), confirm before every delete (error prevention), swaps that can be reversed (user control), one delete pattern everywhere (consistency), and a built-in help page (help and documentation).
+- AI help is reachable from the Log tab (Ask coach), not only buried in the Coach tab.
 
 ## ClaudeClient
 
