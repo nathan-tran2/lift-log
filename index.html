@@ -278,7 +278,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </style>
 <section id="coach" class="wrap" hidden>
 <div class="tiles" id="tiles"></div>
-<div class="panel" id="musP"><h2>Muscle recovery</h2><p class="hint">Estimated from your logged sets, their RPE, sports, and how long ago you did them. Fresh muscles are ready for hard work. It's an estimate: if something feels beat up, trust that.</p><div class="mgrid" id="mgrid"></div></div>
+<div class="panel" id="musP"><h2>Muscle recovery</h2><p class="hint">Estimated from your logged sets, their RPE, sports, and how long ago you did them. Tap a muscle. It's an estimate: if something feels beat up, trust that.</p><div class="bodywrap" id="bodyWrap"><div class="bodyseg"><div class="seg" role="group" aria-label="Body view"><button type="button" id="bFront" aria-pressed="true">Front</button><button type="button" id="bBack" aria-pressed="false">Back</button></div></div><div class="bodyflip"><div class="bodycard" id="bodyCard"></div></div><div class="tip" id="bodyTip" role="status" aria-live="polite"></div><p class="mleg"><span><i style="background:var(--ok)"></i>Fresh</span><span><i style="background:var(--gold)"></i>Recovering</span><span><i style="background:var(--redt)"></i>Fatigued</span></p></div><details class="mlist"><summary>All muscles as a list</summary><div class="mgrid" id="mgrid"></div></details></div>
 <div class="panel" id="strP"><h2>Strength trend</h2><p class="hint">Best estimated 1-rep max, last 2 weeks vs the 4 weeks before.</p><ul class="strl" id="strl"></ul></div>
 <div class="panel ai"><h2>AI coach</h2><p class="hint" id="aiHint">Reads your lifts, sports, readiness, bodyweight and food, then tells you how it's going and what to change this week.</p>
 <div class="row2"><button class="go" id="aiGo">Get my check-in</button><span class="hint" id="aiState" role="status"></span></div>
@@ -354,7 +354,7 @@ h1,h2,h3,.num{font-family:var(--font);font-weight:700;letter-spacing:-.025em}
 .seg{border-width:1px;border-radius:999px}.seg button{background:var(--card2)}
 /* week barbell */
 .wbar{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 16px 12px;box-shadow:var(--shadow)}
-.wbar svg{display:block;width:100%;height:auto;max-height:84px}
+.bbstage svg{display:block;width:100%;height:auto;max-height:90px}
 .wbar p{margin:2px 0 0;font-size:15px;display:flex;gap:0 14px;flex-wrap:wrap;line-height:1.5}
 .wbar b{font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .wbar p span{color:var(--mute)}.wbar p b{color:var(--ink)}
@@ -380,6 +380,59 @@ dialog.sum::backdrop{background:rgba(0,0,0,.72)}
 .sumIn ul{margin:10px 0 0;padding-left:20px}.sumIn li{margin:3px 0}
 .sumIn .life{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(242,193,78,.1);border:1px solid rgba(242,193,78,.35)}
 .sumIn .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.sumIn .row2 .main{flex:1;margin:0}
+</style>
+<style>
+/* ---------- interactive graphics ---------- */
+:root{--rg1:light-dark(#E0004F,#FF375F);--rg2:light-dark(#1E8E3E,#A3F23A);--rg3:light-dark(#007AA3,#5AD8FF)}
+.wbar{position:relative;overflow:visible}
+.bbstage{perspective:900px;position:relative;margin:-4px -6px 0;touch-action:pan-y}
+.bbstage svg{transition:transform .5s cubic-bezier(.2,.7,.1,1);transform-style:preserve-3d;will-change:transform;overflow:visible}
+.bbstage.live svg{transition:transform .08s linear}
+.bbglow{position:absolute;left:12%;right:12%;bottom:2px;height:22px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--blue) 45%,transparent),transparent);filter:blur(6px);opacity:.7;pointer-events:none}
+.pl{cursor:pointer;outline:none}
+.pl rect{transition:filter .2s,transform .2s}
+.pl:hover rect,.pl:focus-visible rect,.pl.on rect{filter:brightness(1.25) drop-shadow(0 0 6px currentColor)}
+.pl:focus-visible rect{stroke:var(--ink);stroke-width:2}
+@keyframes plateIn{from{transform:translateX(var(--from));opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.pl.anim{animation:plateIn .9s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d)}
+.ghostp rect{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+.wrow{display:flex;gap:14px;align-items:center;margin-top:6px}
+.rings{width:108px;height:108px;flex:none;cursor:pointer}
+.rings circle{fill:none;stroke-linecap:round}
+.rings .tr{opacity:.18}
+.rings .fg{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.1,1)}
+.rleg{list-style:none;margin:0;padding:0;flex:1;font-size:15px}
+.rleg li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.rleg i{width:10px;height:10px;border-radius:50%;flex:none}
+.rleg b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rleg span{color:var(--mute)}
+.wbar p.wlife{display:block;margin:10px 0 0;font-size:14px;color:var(--mute)}.wlife b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tip{position:absolute;z-index:20;min-width:180px;max-width:250px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);box-shadow:0 18px 50px -16px rgba(0,0,0,.6);font-size:14px;pointer-events:none;opacity:0;transform:translate(-50%,calc(-100% - 10px)) scale(.96);transition:opacity .18s,transform .18s}
+.tip.on{opacity:1;transform:translate(-50%,calc(-100% - 14px)) scale(1)}
+.tip b{display:block;font-size:16px;letter-spacing:-.02em}.tip small{color:var(--mute);display:block}
+/* body map */
+.bodywrap{position:relative;margin:10px 0 4px}
+.bodyseg{display:flex;justify-content:center;margin-bottom:8px}
+.bodyflip{perspective:1100px}
+.bodycard{position:relative;transition:transform .8s cubic-bezier(.2,.7,.1,1);transform-style:preserve-3d;height:340px}
+.bodycard.back{transform:rotateY(180deg)}
+.bodyface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;justify-content:center}
+.bodyface.bk{transform:rotateY(180deg)}
+.bodyface svg{height:100%;width:auto;overflow:visible}
+.bodyface[aria-hidden=true]{pointer-events:none;visibility:hidden;transition:visibility 0s .4s}.bodyface[aria-hidden=false]{visibility:visible;transition:visibility 0s .4s}.sil{pointer-events:none}
+.sil{fill:var(--card2);stroke:var(--line);stroke-width:1.2}
+.mz{cursor:pointer;outline:none}
+.mz path,.mz ellipse,.mz rect{stroke:color-mix(in srgb,var(--ink) 25%,transparent);stroke-width:.8;transition:filter .2s,opacity .3s}
+.mz:hover *,.mz:focus-visible *,.mz.on *{filter:brightness(1.2) drop-shadow(0 0 5px var(--c));stroke:var(--ink);stroke-width:1.4}
+.mz.hot *{animation:hot 1.8s ease-in-out infinite}
+@keyframes hot{50%{filter:drop-shadow(0 0 7px var(--c)) brightness(1.15)}}
+.mleg{display:flex;justify-content:center;gap:14px;font-size:13px;color:var(--mute);margin:6px 0 0}
+.mleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mus.on{border-color:var(--ink)}
+details.mlist summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:44px;display:flex;align-items:center}
+/* confetti */
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){.pl.anim{animation:none}.bbstage svg,.bodycard{transition:none}.mz.hot *{animation:none}}
 </style>
 <section id="help" class="wrap" hidden><div class="panel"><h2>How Lift log works</h2><dl class="faq">
 <dt>What do I do first?</dt><dd>Open Log. Do the 15-second ready check, then work down the list. Your next set is highlighted in blue.</dd>
