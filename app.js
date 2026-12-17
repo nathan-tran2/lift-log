@@ -156,6 +156,7 @@ scrub(svg,items,k=>{const sc=svg.querySelector(".sc");if(!sc)return;if(k<0){sc.i
 
 
 /* ---------- round 2: tab indicator, charts, heatmap, plate loader ---------- */
+function netState(){const p=$("#netPill");if(p)p.hidden=navigator.onLine!==false}addEventListener("online",()=>{netState();say("Back online.")});addEventListener("offline",netState);setTimeout(netState,0);
 function moveInd(){const nav=document.querySelector(".tabs"),b=nav&&nav.querySelector('[aria-selected="true"]'),ind=$("#tabInd");if(!b||!ind)return;ind.style.width=b.offsetWidth+"px";ind.style.transform=`translateX(${b.offsetLeft-4}px)`;ind.style.left="4px"}
 addEventListener("resize",()=>moveInd());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);setTimeout(moveInd,60);
 function scrub(svg,items,place,label){/* items: [{x,y,text}] in svg coords; place(i) draws marker */let idx=-1;const live=$("#chartLive");
@@ -419,8 +420,8 @@ return{t,liftW:sessions.filter(s=>s.date>=ws).length,lift7:sessions.filter(s=>s.
 
 function tilesHtml(S){const T=[],add=(l,c,v,sub)=>T.push(`<div class="tile ${c}"><div class="tl">${esc(l)}</div><div class="num">${esc(v)}</div><small>${esc(sub)}</small></div>`);
 add("Lifting",S.liftW>=4?"ok":S.liftW>=2||pd(S.t).getDay()<4&&pd(S.t).getDay()>0?"":"watch",`${S.liftW} this week`,`Goal 4–5.${S.actW?` Plus ${S.actW} sport session${S.actW>1?"s":""}.`:""}`);
-if(S.acwr==null)add("Training load","",S.acute.toLocaleString(),`Load this week (min × RPE). The injury-risk ratio needs 3 weeks of logs${S.span?`, you have ${S.span} day${S.span>1?"s":""}`:""}.`);
-else{const a=S.acwr;add("Training load",a<.8?"watch":a<=1.3?"ok":a<=1.5?"watch":"alert",a.toFixed(2)+"×",a<.8?"Lighter than your usual week. Fine for a deload.":a<=1.3?"In the sweet spot vs your last 4 weeks.":a<=1.5?"Pushing it. Keep hard days apart.":"Big spike vs your usual. Injury risk goes up, back off.")}
+if(S.acwr==null)add("Training load","",S.acute.toLocaleString(),`Load this week (min × RPE). The load ratio (this week vs your usual) needs 3 weeks of logs${S.span?`, you have ${S.span} day${S.span>1?"s":""}`:""}.`);
+else{const a=S.acwr;add("Training load",a<.8?"watch":a<=1.3?"ok":a<=1.5?"watch":"alert",a.toFixed(2)+"×",a<.8?"Lighter than your usual week. Fine for a deload.":a<=1.3?"In the sweet spot vs your last 4 weeks.":a<=1.5?"Pushing it. Keep hard days apart.":"Big jump vs your usual load. Worth easing off a bit; how you feel matters more than this number.")}
 if(S.r7==null)add("Readiness","","–","Do the ready check before workouts to track it.");
 else{const d=S.rPrev!=null?S.r7-S.rPrev:0;add("Readiness",S.r7>=3.75?"ok":S.r7>=3?"watch":"alert",S.r7.toFixed(1)+"/5",S.rPrev==null?"Average of this week's ready checks.":Math.abs(d)<.15?"About the same as the last 2 weeks.":d>0?`Up ${d.toFixed(1)} from the last 2 weeks.`:`Down ${(-d).toFixed(1)} from the last 2 weeks. Sleep and soreness first.`)}
 if(S.bwNow==null)add("Bodyweight","","–","Log your weight on Progress, or import it from MyFitnessPal.");
@@ -584,7 +585,7 @@ $("#finish").addEventListener("click",()=>{const d=draftFor(day),list=d.ex.map(e
 if(!list.length&&!curSess()){say("Log reps for at least one set first.");return}
 const extra={notes:(d.notes||"").slice(0,2000)};if(d.srpe)extra.srpe=Number(d.srpe);if(d.start&&wd===today())extra.dur=Math.max(1,Math.round((Date.now()-d.start)/60000));
 const s=merged(d,list,extra),btn=$("#finish");btn.disabled=true;
-enqueue(async()=>{try{await putSession(s);const prs=(s.ex||[]).filter(e=>isPR(e.name,s)).length;delete drafts[day];saveDrafts();touched=false;wd=today();day=nextDay();
+enqueue(async()=>{try{await putSession(s);keepAwake(false);const prs=(s.ex||[]).filter(e=>isPR(e.name,s)).length;delete drafts[day];saveDrafts();touched=false;wd=today();day=nextDay();
 say(`Saved ${fmtD(s.date)}, Day ${s.day} · ${s.dayName}${prs?`, with ${prs} PR${prs>1?"s":""}`:""}. Nice work.`);renderAll();openSummary(s)}
 catch(e){say("That didn't save. Check your connection and tap Finish again; your sets are still here.")}btn.disabled=false})});
 
@@ -603,7 +604,9 @@ $("#exSel").addEventListener("change",drawEx);
 $("#bwAdd").addEventListener("click",()=>{const v=Number($("#bwIn").value);if(!(v>60&&v<400)){say("Enter your weight in pounds, like 152.4.");return}
 enqueue(async()=>{try{await putBw({date:today(),lb:Math.round(v*10)/10});$("#bwIn").value="";say("Bodyweight logged.")}catch(e){say("Couldn't save that weight. Try again.")}renderProg()})});
 
-function tickClock(){const d=drafts[day];$("#clock").textContent=d&&d.start&&wd===today()?`Workout time ${Math.floor((Date.now()-d.start)/60000)} min`:""}
+var wakeL=null;async function keepAwake(on){try{if(on&&!wakeL&&navigator.wakeLock&&document.visibilityState==="visible"){wakeL=await navigator.wakeLock.request("screen");wakeL.addEventListener("release",()=>{wakeL=null})}else if(!on&&wakeL){await wakeL.release();wakeL=null}}catch(e){wakeL=null}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")tickClock()});
+function tickClock(){const d=drafts[day],live=!!(d&&d.start&&wd===today()&&(Date.now()-d.start)<4*3600e3);$("#clock").textContent=live?`Workout time ${Math.floor((Date.now()-d.start)/60000)} min${navigator.wakeLock?" · screen stays on":""}`:"";keepAwake(live&&!$("#log").hidden)}
 setInterval(tickClock,20000);
 
 function show(t){requestAnimationFrame(moveInd);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["log","hist","prog","coach","help"].forEach(id=>$("#"+id).hidden=id!==t);if(t==="help")renderAcct();if(t==="prog")renderProg();if(t==="coach"){setDates();renderCoach()}if(t==="hist")renderCal();try{window.scrollTo(0,0)}catch(e){}}

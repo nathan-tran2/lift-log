@@ -21,7 +21,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}[hidden]{display:none!important}
 .pr{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--gold);color:var(--card);font:700 13px/1.5 var(--font);vertical-align:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head><body>
 
 <style>
 .top{background:var(--red);color:#fff;padding:22px 0 0}
@@ -67,6 +72,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <header class="top"><div class="wrap">
 <div class="brandrow"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10"/></svg></span><h1>Lift log</h1><button class="iconb" id="themeBtn" aria-label="Switch to light mode"></button><button class="helpb" id="helpBtn" aria-label="Help: how Lift log works">?</button></div>
 <p id="nextLine">Loading your log…</p>
+<p class="netpill" id="netPill" role="status" hidden>Offline. Keep logging; your sets are saved on this device and sync when you're back.</p>
 <div class="wbar" id="wbar"></div>
 </div></header>
 <div class="tabbar"><div class="wrap"><nav class="tabs ind" role="tablist" aria-label="Sections"><span id="tabInd" aria-hidden="true"></span>
@@ -454,6 +460,8 @@ body{background:var(--bg)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px;box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 22%,transparent)}
 .stat .num{background:linear-gradient(180deg,var(--ink) 30%,color-mix(in srgb,var(--ink) 55%,var(--blue)));-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (forced-colors:active){.stat .num{color:CanvasText;background:none}}
+.netpill{display:inline-block;margin:-6px 0 12px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--ink);font-size:14px}
+.netpill[hidden]{display:none}
 /* sliding tab indicator */
 .tabs{position:relative}
 #tabInd{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--card);box-shadow:inset 0 1px 0 var(--hi),0 2px 10px rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.3,1.25,.5,1),width .45s cubic-bezier(.3,1.25,.5,1);z-index:0}
@@ -510,8 +518,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612171840"></script>
-<script src="backend.js?v=202612171840"></script>
-<script src="claude-client.js?v=202612171840"></script>
-<script src="app.js?v=202612171840"></script>
+<script src="config.js?v=202612171847"></script>
+<script src="backend.js?v=202612171847"></script>
+<script src="claude-client.js?v=202612171847"></script>
+<script src="app.js?v=202612171847"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>
