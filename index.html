@@ -237,6 +237,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <div class="rep" id="aiOut"></div>
 <div class="askbox"><input id="askIn" placeholder="Ask your coach, e.g. should I push bench today?" aria-label="Ask your coach"><button id="askGo">Ask</button></div>
 <div class="ans" id="askOut" role="status"></div>
+<details class="goals" id="keyBox"><summary>Use your own API key (outside Claude)</summary><p class="hint">Paste an Anthropic API key from console.anthropic.com. It's stored only in this browser, calls go straight from here to Anthropic, and they bill your API account. Don't save it on a shared computer.</p><div class="askbox"><input id="keyIn" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key"><button id="keySave">Save</button></div><select id="keyModel" aria-label="Model" style="min-height:44px;width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:15px"></select><p class="hint" id="keyState"></p><button class="ghost" id="keyDel" hidden>Remove key</button></details>
 <details class="goals"><summary>Your goals and context (the coach reads this)</summary><textarea id="goalsIn" aria-label="Your goals and context"></textarea><button class="ghost" id="goalsSave">Save goals</button></details>
 </div>
 <div class="panel"><h2>Sports and activity</h2><p class="hint">Hoops, sprints, wrestling, boxing, anything that isn't in the Log tab. Load = minutes × RPE.</p>
@@ -250,5 +251,6 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <ul class="alist" id="flist"></ul></div>
 </section>
 
+<script src="claude-client.js"></script>
 <script src="app.js"></script>
 </body></html>

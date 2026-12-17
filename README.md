@@ -14,9 +14,28 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 
 ## How it runs
 
-`index.html` holds the markup and styles, and `app.js` holds the app. No build step: open `index.html` in a browser. The live Claude artifact is the same code with `app.js` inlined into one file.
+`index.html` holds the markup and styles, `claude-client.js` holds the Claude wrapper, and `app.js` holds the app. No build step: open `index.html` in a browser. The live Claude artifact is the same code with `app.js` inlined into one file.
 
 The live copy runs as a Claude artifact, where workouts sync through the artifact's private database. Opened anywhere else, the app falls back to saving in the browser's `localStorage`, so data stays on that device only.
+
+## ClaudeClient
+
+Every AI call goes through one wrapper class in `claude-client.js`, so the coach works in two places:
+
+| Where the app runs | Backend | Who pays |
+|---|---|---|
+| Inside Claude (the artifact) | The artifact's `sample` capability | Your Claude plan |
+| Anywhere else (GitHub Pages, local file) | Anthropic Messages API, called from the browser | Your Anthropic API key |
+
+```js
+const ai = new ClaudeClient();
+await ai.init();                       // "artifact", "api", or null
+ai.setKey("sk-ant-...", "claude-sonnet-5-5");  // only needed outside Claude
+const text = await ai.text("Should I push bench today?", { system, onText, signal });
+const report = await ai.json(prompt);  // parsed JSON
+```
+
+Both backends stream text through `onText({text, delta})`, accept an `AbortSignal`, and reject with the same `{code, message, text?}` shape (`bad_key`, `rate_limited`, `invalid_json`, `cancelled`, `upstream_error`, …). Outside Claude the key is kept in `localStorage` and sent straight to `api.anthropic.com` with the `anthropic-dangerous-direct-browser-access` header, so only use your own key on your own device.
 
 ## Estimating strength
 

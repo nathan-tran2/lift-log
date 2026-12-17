@@ -166,11 +166,13 @@ const s=merged(d,[o]);return enqueue(async()=>{try{await putSession(s);e.saved=t
 const h=$(`#ex${i} h3`);if(h&&isPR(e.name,s)&&!h.querySelector(".pr"))h.insertAdjacentHTML("beforeend",'<span class="pr">PR</span>')}catch(err){say(`Couldn't save ${e.name}. Check your connection and tap Save again.`)}})}
 
 
+const ai=new ClaudeClient();
+
 /* ---------- Coach: status, activity, food, AI ---------- */
 const ACTS=["Basketball","Sprints / track","Wrestling","Boxing","Weightlifting","Powerlifting / SBD","Conditioning","Walk / hike","Rehab / mobility","Other"];
 const ACOL={"Basketball":"#d8352a","Sprints / track":"#2456c9","Wrestling":"#7a3fb8","Boxing":"#c27c0e","Weightlifting":"#1d7a46","Powerlifting / SBD":"#0f766e","Conditioning":"#be185d","Walk / hike":"#64748b","Rehab / mobility":"#0891b2","Other":"#94a3b8","Lifting (Log tab)":"#16171a"};
 const DEF_GOALS="Home upper-body program (PowerBlocks up to 50 lb, flat bench, pull-up bar, two stools for dips) 4–5 days a week while a moderate right ankle sprain heals (sprained Dec 8, in a walking boot, no leg drive on bench). Goals: get bigger and stronger up top, lean down to 145–150 lb without losing strength. Bigger picture: sports-first training (basketball first, plus track, wrestling and boxing) with 2–4 lifting sessions a week, weightlifting and powerlifting blocks for brute strength, and an 8–10 week prep before weightlifting meets (University and U25 Nationals).";
-let acts=[],food=[],coachR=null,goals=null,sampleFn=null,chat=[],askCtl=null;
+let acts=[],food=[],coachR=null,goals=null,chat=[],askCtl=null;
 const PATH={s:v=>v.id,b:v=>"lists/bw/b"+v.date,a:v=>"lists/act/"+v.id,f:v=>"lists/food/f"+v.date,c:v=>"lists/coach/"+v.id};
 const docOf=(k,v)=>db.doc("data/users/"+uid+"/"+PATH[k](v));
 async function putK(k,v){if(mode==="db")await docOf(k,v).set(v);else{pending=pending.filter(p=>!(p[0]===k&&PATH[k](p[1])===PATH[k](v)));pending.push([k,v]);saveLocal()}}
@@ -237,19 +239,19 @@ const ss=sessions.filter(s=>s.date>=d21).slice(0,14).map(s=>({date:s.date,day:s.
 return{today:t,weekday:pd(t).toLocaleDateString("en-US",{weekday:"long"}),goals:(goals||DEF_GOALS).slice(0,1500),summary:{liftsThisWeek:S.liftW,sportSessionsThisWeek:S.actW,load7d:S.acute,avgWeeklyLoad28d:S.chronic,acuteChronicRatio:S.acwr!=null?r1(S.acwr):"not enough history",readiness7d:S.r7!=null?r1(S.r7):null,readinessPrev2wk:S.rPrev!=null?r1(S.rPrev):null,bodyweight7dAvgLb:S.bwNow!=null?r1(S.bwNow):null,bodyweightTrendLbPerWeek:S.rate!=null?r1(S.rate):null,avgCalories7d:S.kcal?Math.round(S.kcal):null,avgProteinG7d:S.prot?Math.round(S.prot):null,foodDaysLogged7d:S.fDays,strength:S.str},
 sessions:ss,sports:acts.filter(a=>a.date>=d21).slice(0,30).map(a=>({date:a.date,type:a.type,min:a.min,rpe:a.rpe,note:a.note})),food:food.filter(f=>f.date>=addD(t,-13)).map(f=>({date:f.date,kcal:f.kcal,p:f.p,c:f.c,f:f.f})),bodyweight:bw.filter(b=>b.date>=addD(t,-41)).map(b=>[b.date,b.lb])}}
 const COACH_RULES="You are a sharp, practical strength and sports coach texting your athlete (a college lifter and basketball player). Use ONLY the data given. Weights in lb. Be specific: name lifts, numbers and days. Keep each bullet to one short sentence, plain words, no hype. If data is thin (few days, no food or weigh-ins), say exactly what to log. Injuries: you don't diagnose; tell him to follow his doctor or PT, and to back off if pain goes past mild. Nutrition: no crash dieting; don't suggest losing more than about 1% of bodyweight a week or eating under about 1,900 kcal. Dumbbells max out at 50 lb, so progress past that with reps, tempo or pauses.";
-async function runReport(){if(!sampleFn)return;const btn=$("#aiGo"),el=$("#aiOut");btn.disabled=true;el.dataset.busy="1";el.textContent="";$("#aiState").textContent="Thinking… this takes up to a minute.";
+async function runReport(){if(!ai.ready)return;const btn=$("#aiGo"),el=$("#aiOut");btn.disabled=true;el.dataset.busy="1";el.textContent="";$("#aiState").textContent="Thinking… this takes up to a minute.";
 const prompt=`${COACH_RULES}\n\nWrite his check-in. Reply with ONLY a JSON object like:\n{"status":"on_track"|"watch"|"adjust","headline":"one sentence overall verdict","wins":["2-3 things going well"],"watch":["1-3 things to watch"],"plan":["3-5 concrete actions for the next 7 days"],"food":"one or two sentences on eating, or what to log"}\n\nDATA:\n${JSON.stringify(coachData())}`;
-try{const r=await sampleFn.json(prompt,{modelTier:"default",cache:false});if(!r||typeof r!=="object"||!r.headline)throw{code:"invalid_json"};
+try{const r=await ai.json(prompt);if(!r||typeof r!=="object"||!r.headline)throw{code:"invalid_json"};
 coachR={id:"latest",t:Date.now(),r:{status:String(r.status||""),headline:String(r.headline).slice(0,300),wins:(r.wins||[]).map(String).slice(0,6),watch:(r.watch||[]).map(String).slice(0,6),plan:(r.plan||[]).map(String).slice(0,8),food:r.food?String(r.food).slice(0,500):""}};
 delete el.dataset.busy;renderReport();$("#aiState").textContent="";enqueue(async()=>{try{await putK("c",coachR)}catch(e){}})}
 catch(e){delete el.dataset.busy;renderReport();$("#aiState").textContent=aiErr(e)}btn.disabled=false}
-function aiErr(e){const c=e&&e.code;if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){hideAI("The AI coach needs permission to use Claude. Reload and tap Allow to turn it on.");return""}
+function aiErr(e){const c=e&&e.code;if(c==="bad_key")return"Anthropic didn't accept that API key. Check it under Use your own API key.";if(c==="no_key"||c==="no_backend")return"Add your Anthropic API key below to turn on the coach.";if(c==="invalid_request"&&ai.mode==="api")return"Anthropic rejected the request"+(e.message?`: ${e.message}`:".");if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){hideAI("The AI coach needs permission to use Claude. Reload and tap Allow to turn it on.");return""}
 if(c==="rate_limited")return e.reason==="usage_limit"?"You've hit your Claude usage limit. Try again later.":"Too many requests right now. Try again in a minute.";if(c==="session_expired")return"Sign in to Claude again, then retry.";if(c==="cancelled")return"";if(c==="invalid_json")return"The coach's answer came back garbled. Tap again.";return"Couldn't reach the coach. Tap again."}
 function hideAI(msg){["#aiGo","#askIn","#askGo"].forEach(s=>{const el=$(s);if(el)el.disabled=true});$("#aiHint").textContent=msg}
-async function ask(){if(!sampleFn)return;const q=$("#askIn").value.trim();if(!q)return;if(askCtl)askCtl.abort();askCtl=new AbortController();const out=$("#askOut");out.textContent="Thinking…";$("#askGo").disabled=true;
+async function ask(){if(!ai.ready)return;const q=$("#askIn").value.trim();if(!q)return;if(askCtl)askCtl.abort();askCtl=new AbortController();const out=$("#askOut");out.textContent="Thinking…";$("#askGo").disabled=true;
 chat.push({role:"user",content:q});chat=chat.slice(-8);
-const msgs=[{role:"user",content:`${COACH_RULES}\nAnswer his questions in under 120 words unless he asks for more. Plain text, no markdown headers.\n\nHIS DATA:\n${JSON.stringify(coachData())}`},{role:"assistant",content:"Got it. What's your question?"},...chat];
-try{const{text}=await sampleFn(msgs,{cache:false,signal:askCtl.signal,onText:({text})=>{out.textContent=text}});chat.push({role:"assistant",content:text});$("#askIn").value=""}
+const system=`${COACH_RULES}\nAnswer his questions in under 120 words unless he asks for more. Plain text, no markdown headers.\n\nHIS DATA:\n${JSON.stringify(coachData())}`;
+try{const text=await ai.text(chat,{system,signal:askCtl.signal,onText:({text})=>{out.textContent=text}});chat.push({role:"assistant",content:text});$("#askIn").value=""}
 catch(e){chat.pop();out.textContent=e&&e.text?e.text:"";const m=aiErr(e);if(m)out.textContent=(out.textContent?out.textContent+"\n\n":"")+m}$("#askGo").disabled=false}
 
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}if(f!==""||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>String(v).trim()))}
@@ -285,8 +287,14 @@ $("#mfpIn").addEventListener("change",e=>{const fs=[...e.target.files];e.target.
 $("#aiGo").addEventListener("click",runReport);
 $("#askGo").addEventListener("click",ask);$("#askIn").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 $("#goalsSave").addEventListener("click",()=>{goals=$("#goalsIn").value.trim().slice(0,1500)||DEF_GOALS;enqueue(async()=>{try{await putK("c",{id:"goals",text:goals});say("Goals saved. The coach will use them.")}catch(e){say("Couldn't save your goals. Try again.")}})});
+const AI_HINT="Reads your lifts, sports, readiness, bodyweight and food, then tells you how it's going and what to change this week.";
+function syncAI(){const m=ai.mode;$("#keyBox").hidden=m==="artifact";$("#keyModel").innerHTML=ClaudeClient.MODELS.map(([v,l])=>`<option value="${v}"${v===ai.model?" selected":""}>${esc(l)}</option>`).join("");
+$("#keyState").textContent=m==="api"?`Key saved in this browser (…${esc(ai.key.slice(-4))}). Using ${ClaudeClient.MODELS.find(x=>x[0]===ai.model)?.[1]||ai.model}.`:"No key saved.";$("#keyDel").hidden=m!=="api";
+if(m){["#aiGo","#askIn","#askGo"].forEach(x=>$(x).disabled=false);$("#aiHint").textContent=AI_HINT+(m==="api"?" Running on your Anthropic API key.":"")}else hideAI("Open this app inside Claude, or add your own Anthropic API key below, to turn on the AI coach.")}
+$("#keySave").addEventListener("click",()=>{const k=$("#keyIn").value.trim();if(k&&!/^sk-ant-/.test(k)){$("#keyState").textContent="That doesn't look like an Anthropic key. They start with sk-ant-.";return}ai.setKey(k||ai.key,$("#keyModel").value);$("#keyIn").value="";syncAI();say(ai.mode==="api"?"API key saved in this browser.":"")});
+$("#keyDel").addEventListener("click",()=>{ai.setKey("");syncAI();say("API key removed from this browser.")});
 hideAI("Connecting to Claude…");
-(async()=>{let s=null;try{if(window.claude&&claude.use)s=await claude.use("sample")}catch(e){}sampleFn=s;if(s){["#aiGo","#askIn","#askGo"].forEach(x=>$(x).disabled=false);$("#aiHint").textContent="Reads your lifts, sports, readiness, bodyweight and food, then tells you how it's going and what to change this week."}else hideAI("The AI coach works when you open this app inside Claude.")})();
+ai.init().then(syncAI,syncAI);
 
 function goLocal(m){if(mode==="db")return;mode="local";try{const c=JSON.parse(localStorage.getItem(LS)||"null");if(c){sessions=(c.sessions||[]).sort(byDate);bw=c.bw||[];acts=(c.acts||[]).sort(byDate);food=c.food||[];coachR=c.coachR||null;goals=c.goals||null}}catch(e){}if(!touched)day=startDay();say(m);renderAll()}
 const slow=setTimeout(()=>{if(mode==="loading")goLocal("Couldn't reach your saved log, so for now workouts save on this device only.")},12000);
