@@ -60,6 +60,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .faq dt{font-weight:700;margin-top:14px;font-size:17px}.faq dd{margin:2px 0 0;color:var(--ink)}
 .rbar .rb{display:flex;gap:6px}
 #printArea{display:none}
+.mthumbs{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 4px}.sess .mthumbs{padding:6px 0 0}.mref{display:block}.mref img,.mref video{display:block;width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}.mref video{width:180px}.mref.off{font-size:13px;color:var(--mute)}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;font:12pt/1.4 "Atkinson Hyperlegible",sans-serif}#printArea h1{font-size:22pt;margin:0 0 4pt}#printArea h2{font-size:15pt;margin:14pt 0 2pt;page-break-after:avoid}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #999;padding:3pt 4pt;text-align:left;vertical-align:top}#printArea .day{page-break-inside:avoid}}
 </style>
 <header class="top"><div class="wrap">
@@ -220,7 +221,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <div class="panel"><h2>Exercise progress</h2><select id="exSel" aria-label="Exercise"></select><p class="hint" id="exHint"></p><div class="fig"><svg id="exChart" role="img" aria-label="Exercise progress chart"></svg></div><h3>Every workout for this exercise</h3><ul class="hl" id="exLog"></ul></div>
 <div class="panel"><h2>Weekly volume</h2><p class="hint">Total pounds moved (weight × reps) per week, last 8 weeks.</p><div id="vol"></div></div>
 <div class="panel"><h2>Personal records</h2><table class="prs"><thead><tr><th>Exercise</th><th>Best set</th></tr></thead><tbody id="prBody"></tbody></table></div>
-<div class="panel"><h2>Bodyweight</h2><p class="hint">Goal 145–150 lb, shaded green. Latest: <b id="sBw">–</b></p><div class="bwin"><input id="bwIn" type="number" inputmode="decimal" step="0.1" placeholder="Today's weight, lb" aria-label="Bodyweight in pounds"><button id="bwAdd">Log</button></div><div class="fig"><svg id="bwChart" role="img" aria-label="Bodyweight chart"></svg></div></div>
+<div class="panel"><h2>Bodyweight</h2><p class="hint"><span id="bwGoalTxt">Goal 145–150 lb, shaded green.</span> Latest: <b id="sBw">–</b></p><div class="bwin"><label class="visually-hidden" for="gLo">Goal low, lb</label><input id="gLo" type="number" inputmode="decimal" placeholder="Goal low, lb"><label class="visually-hidden" for="gHi">Goal high, lb</label><input id="gHi" type="number" inputmode="decimal" placeholder="Goal high, lb"><button id="gSave">Set goal</button></div><div class="bwin"><input id="bwIn" type="number" inputmode="decimal" step="0.1" placeholder="Today's weight, lb" aria-label="Bodyweight in pounds"><button id="bwAdd">Log</button></div><div class="fig"><svg id="bwChart" role="img" aria-label="Bodyweight chart"></svg></div></div>
 </section>
 
 <style>
@@ -315,9 +316,16 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <dt>What does the Coach tab do?</dt><dd>It shows your status at a glance, logs sports and food, imports MyFitnessPal, and has an AI coach. You can also reach it from Ask coach on the Log tab.</dd>
 <dt>Is my data saved?</dt><dd>Inside Claude, everything saves to your account. Anywhere else (like the GitHub version), it saves in that browser only.</dd>
 <dt>Made a mistake?</dt><dd>Edit any number before saving. Saved workouts can be reopened from Calendar with "Add to this workout," and every delete asks you first.</dd>
-</dl><button class="main" id="helpBack" style="margin:14px 0 0">Back to my log</button></div></section>
+<dt>Can I add photos and videos?</dt><dd>Yes. Tap 📷 on any exercise to film a set or snap your form. Inside Claude they save to your account; on the web version you need to be signed in.</dd>
+</dl><button class="main" id="helpBack" style="margin:14px 0 0">Back to my log</button></div>
+<div class="panel"><h2>Account</h2><div id="acctBox"></div></div>
+<div class="panel"><h2>Your data</h2><p class="hint">Download everything as one file, or bring in a backup from another copy of Lift log.</p><div class="drow"><button class="ghost" id="expBtn">Download a backup</button><label class="ghost" for="impIn" style="display:inline-flex;align-items:center;cursor:pointer">Import a backup</label><input type="file" id="impIn" accept="application/json,.json" class="visually-hidden"></div><p class="hint" id="impState" role="status"></p></div></section>
 <div id="printArea" aria-hidden="true"></div>
+<input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="backend.js"></script>
 <script src="claude-client.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -15,9 +15,33 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 
 ## How it runs
 
-`index.html` holds the markup and styles, `claude-client.js` holds the Claude wrapper, and `app.js` holds the app. No build step: open `index.html` in a browser. The live Claude artifact is the same code with `app.js` inlined into one file.
+| File | What it does |
+|---|---|
+| `index.html` | Markup and styles |
+| `app.js` | The app (identical to the Claude artifact's code) |
+| `claude-client.js` | `ClaudeClient`, the wrapper every AI call goes through |
+| `backend.js` | Supabase accounts (Google or email link), per-user storage, photo/video uploads |
+| `config.js` | Your Supabase URL and anon key |
+| `supabase/schema.sql` | Tables, Row Level Security, the daily AI cap, and the private `media` bucket |
+| `supabase/functions/coach/index.ts` | Server-side Claude wrapper: holds the Anthropic key, checks sign-in, enforces the daily cap, streams replies |
 
-The live copy runs as a Claude artifact, where workouts sync through the artifact's private database. Opened anywhere else, the app falls back to saving in the browser's `localStorage`, so data stays on that device only.
+No build step. In Claude, the artifact runs the same `app.js` against Claude's own database, file storage and AI. On GitHub Pages, `backend.js` provides the same interface on top of Supabase. With `config.js` left blank, the app still works and saves to the browser only.
+
+## Setting up accounts (one time)
+
+1. **Supabase project.** Create a free project at supabase.com. In **SQL Editor**, paste and run `supabase/schema.sql`.
+2. **Google sign-in.** In Google Cloud Console, create an OAuth client (Web application) with the redirect URI Supabase shows under **Authentication › Sign In / Providers › Google**. Paste the client ID and secret into that Supabase page and turn Google on.
+3. **Redirects.** In **Authentication › URL Configuration**, set Site URL to `https://nathan-tran2.github.io/lift-log/` and add it under Redirect URLs.
+4. **Coach function.** Deploy `supabase/functions/coach` (dashboard **Edge Functions › Deploy a new function**, or `supabase functions deploy coach`). Under **Edge Functions › Secrets**, add `ANTHROPIC_API_KEY`. Optional: `COACH_DAILY_CAP` (default 20), `COACH_MODEL` (default `claude-sonnet-5-5`), `ALLOWED_ORIGINS` (default `https://nathan-tran2.github.io`).
+5. **Config.** Put the project URL and anon public key (**Project Settings › API**) in `config.js` and commit it.
+
+Then open the site, sign in, and use **Help › Your data › Import a backup** to bring in a backup downloaded from the Claude version.
+
+## Privacy and limits
+
+- Every row and file is private to its owner through Row Level Security; the anon key in `config.js` can't read anyone else's data.
+- Photos and videos go to a private bucket and are shown through short-lived signed links. 50 MB per file on the web version, 32 MB inside Claude.
+- Your Anthropic key only ever lives in the Supabase secret store. Each signed-in user gets `COACH_DAILY_CAP` coach requests a day, reset at midnight Eastern.
 
 ## Accessibility (CSC 454 checklist)
 
@@ -29,16 +53,17 @@ The live copy runs as a Claude artifact, where workouts sync through the artifac
 
 ## ClaudeClient
 
-Every AI call goes through one wrapper class in `claude-client.js`, so the coach works in two places:
+Every AI call goes through one wrapper class in `claude-client.js`, so the coach works everywhere:
 
 | Where the app runs | Backend | Who pays |
 |---|---|---|
 | Inside Claude (the artifact) | The artifact's `sample` capability | Your Claude plan |
-| Anywhere else (GitHub Pages, local file) | Anthropic Messages API, called from the browser | Your Anthropic API key |
+| GitHub Pages, signed in | The `coach` Edge Function (server-side wrapper) | The site owner's key, capped per user per day |
+| Anywhere, with a key pasted in | Anthropic Messages API, called from the browser | That user's own key |
 
 ```js
 const ai = new ClaudeClient();
-await ai.init();                       // "artifact", "api", or null
+await ai.init();                       // "artifact", "api", "proxy", or null
 ai.setKey("sk-ant-...", "claude-sonnet-5-5");  // only needed outside Claude
 const text = await ai.text("Should I push bench today?", { system, onText, signal });
 const report = await ai.json(prompt);  // parsed JSON
