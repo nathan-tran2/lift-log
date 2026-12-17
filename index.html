@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift log</title>
+<meta name="claude:search" content="A personal workout logging app for a six-day upper-body dumbbell and pull-up program, in the style of TrainHeroic. Log weight, reps and RPE for every set next to last time's numbers, save each exercise as you go, get next-step suggestions and PR badges, do a readiness check-in, time the session, and browse a weekly calendar, per-exercise history, progress charts, weekly volume and bodyweight. Adapts each next set's weight and reps from your RPE, a pre-workout ready check and past workouts, with a 50 lb dumbbell cap. A Coach tab adds an AI weekly check-in and ask-your-coach box, status tiles for training load, readiness, bodyweight trend, food and strength, a sports and activity log (basketball, sprints, wrestling, boxing) and MyFitnessPal CSV import. Plate-red header, ruled set rows. Also called a lifting tracker, gym log or workout journal.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped training app, terse and confident
+   IDEA: a lifter's training log book, one ruled row per set, last time's numbers beside this time's
+   PICTURE: today's workout itself, sets as ruled rows with big numbers
+   COLOUR and TYPE: plate-red header field, ink on white, plate-blue charts; Barlow Condensed + Inter
+   LAYOUT: red header with what's up next, tabs, one column up to 760px */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#121315);--card:light-dark(#ffffff,#1b1d20);--ink:light-dark(#16171a,#eef0f2);--mute:light-dark(#5f636a,#9aa0a8);--line:light-dark(#e3e1dc,#2c2f34);--red:#d8352a;--blue:light-dark(#2456c9,#7aa2ff);--ok:light-dark(#1d7a46,#4cc38a);--gold:light-dark(#9a6a00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.2px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}[hidden]{display:none!important}
+.pr{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--gold);color:var(--card);font:700 13px/1.5 Inter,sans-serif;vertical-align:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:22px 0 0}
+.top h1{margin:0;font-size:44px;line-height:1.05}
+.top p{margin:2px 0 14px;font-size:16px;opacity:.95}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:10px 10px 0 0;background:rgba(0,0,0,.2);color:#fff;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.status{font-size:14px;color:var(--mute);padding:8px 0 0;min-height:22px}
+</style>
+<header class="top"><div class="wrap">
+<h1>Lift log</h1>
+<p id="nextLine">Loading your log…</p>
+<nav class="tabs" role="tablist" aria-label="Sections">
+<button role="tab" data-tab="log" aria-selected="true">Log</button>
+<button role="tab" data-tab="hist" aria-selected="false">Calendar</button>
+<button role="tab" data-tab="prog" aria-selected="false">Progress</button>
+<button role="tab" data-tab="coach" aria-selected="false">Coach</button>
+</nav></div></header>
+<div class="wrap"><div class="status" id="status" role="status"></div></div>
+
+<style>
+.drow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.drow label{font-size:14px;color:var(--mute)}
+.drow input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:16px}
+.back{font-size:14px;color:var(--red);font-weight:600}
+.clock{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;padding:10px 0 6px;scroll-snap-type:x mandatory}
+.days button{flex:none;scroll-snap-align:start;min-height:48px;padding:6px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:left;line-height:1.2;font-weight:600}
+.days button small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.days button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.days button[aria-pressed=true] small{color:inherit;opacity:.75}
+.nx{color:var(--red);font-weight:600}
+.gate{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px;margin:10px 0}
+.gate h2{margin:0;font-size:30px;line-height:1.1}
+.gate .q{display:flex;align-items:center;gap:6px;padding:8px 0;flex-wrap:wrap;border-top:1px solid var(--line)}
+.gate .q span{flex:1 1 150px;font-size:15px;font-weight:500}.gate .q small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.gate .q button{width:42px;min-height:42px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);font-weight:600}
+.gate .q button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.bootl{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.bootl input{width:22px;height:22px}
+.gb{display:flex;gap:8px;align-items:center}.gb .main{margin:0;flex:1}
+.rbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;margin:8px 0;font-size:14px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.exh{display:flex;justify-content:space-between;gap:10px;padding:14px 16px 4px;align-items:baseline;flex-wrap:wrap}
+.exh h3{margin:0;font-size:25px;line-height:1.1}
+.tgt{color:var(--mute);font-size:14px;white-space:nowrap}
+.cue{padding:0 16px;font-size:14px;color:var(--mute);margin:0}
+.rpeh{font-size:13px;color:var(--mute);margin:10px 0 0}
+.adv{margin:6px 16px 8px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:14px}
+.adv .dir{font-family:Inter,sans-serif;font-size:14px;font-weight:600}
+.row input{color:var(--ink)}
+.adv b{font-family:"Barlow Condensed";font-size:19px;font-weight:700}
+.lbl,.row{display:grid;grid-template-columns:22px minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 44px;gap:5px;align-items:center;padding:5px 16px}
+.lbl{font-size:12px;color:var(--mute);padding-block:2px;border-top:1px solid var(--line)}
+.lbl span:nth-child(3),.lbl span:nth-child(4),.lbl span:nth-child(5){text-align:right;padding-right:8px}
+.row{border-top:1px solid var(--line)}
+.row .n{font-family:"Barlow Condensed";font-size:21px;color:var(--mute);text-align:center}
+.row .pv{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row input{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 6px;font-size:17px;text-align:right}
+.row input::placeholder{color:var(--mute);opacity:.5;font-style:italic}
+.row.nx{background:color-mix(in srgb,var(--blue) 9%,transparent);box-shadow:inset 3px 0 0 var(--blue)}
+.row input.rp{background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
+.chk{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px;font-weight:700}
+.row.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.exf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 16px 14px;border-top:1px solid var(--line)}
+.exf select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:15px}
+.ghost{min-height:44px;padding:0 12px;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute)}
+.save{margin-left:auto;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.save.ok{background:var(--ok);color:#fff}
+.exhist{border-top:1px solid var(--line);padding:6px 16px 12px;font-size:14px}
+.hl{list-style:none;margin:0;padding:0}
+.hl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.hl li:first-child{border-top:0}
+.hl .d{color:var(--mute);white-space:nowrap}
+.main{min-height:54px;width:100%;margin-bottom:28px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:17px}
+.addex{display:flex;gap:8px;margin:14px 0}
+.addex input,textarea{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px}
+textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
+.nl{font-size:14px;color:var(--mute)}
+.fin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.fin select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:15px}
+</style>
+<section id="log" class="wrap">
+<div class="drow"><label for="wDate">Workout date</label><input type="date" id="wDate"><span class="back" id="backNote"></span><span class="clock" id="clock"></span></div>
+<div class="days" id="days" aria-label="Workout day"></div>
+<div class="gate" id="gate" hidden><h2>Ready check</h2><p class="hint">15 seconds. Your answers set today's weights and reps.</p><div id="gateRows"></div><label class="bootl"><input type="checkbox" id="bootChk"> In the boot today (no leg drive on bench)</label><div class="gb"><button class="main" id="gateGo">Start workout</button><button class="ghost" id="gateSkip">Skip</button></div></div>
+<div class="rbar" id="rbar" hidden><span id="rbarTxt"></span><button class="ghost" id="rbarEdit">Redo check</button></div>
+<div id="work">
+<p class="rpeh">RPE is how hard a set felt. 10 = nothing left, 9 = 1 rep left, 8 = 2 left, 7 = 3 left. Gray italic numbers are targets. Type your actual reps and RPE (or tap ✓ to log the targets) and the next set adjusts.</p>
+<div id="exList"></div>
+<div class="addex"><input id="newEx" placeholder="Add an exercise, e.g. DB floor press" aria-label="New exercise name"><button class="ghost" id="addExBtn">Add</button></div>
+<label for="notes" class="nl">Notes: ankle, energy, anything worth remembering</label>
+<textarea id="notes"></textarea>
+<div class="fin"><label for="srpe" class="nl">How hard was the whole session?</label><select id="srpe"><option value="">Session RPE</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+<button class="main" id="finish">Finish workout</button>
+</div>
+</section>
+
+<style>
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.wk button{min-width:44px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:20px}
+.wk b{font-family:"Barlow Condensed";font-size:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal button{min-height:84px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:6px 4px;text-align:center;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cal .dn{font-size:12px;color:var(--mute)}
+.cal .dd{font-family:"Barlow Condensed";font-size:24px;font-weight:700}
+.cal .pl{font-size:12px;color:var(--mute)}
+.cal .done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.cal .done .pl{color:var(--ok);font-weight:600}
+.cal .miss .pl{color:var(--red)}
+.cal .today{outline:2px solid var(--ink);outline-offset:1px}
+.wsum{font-size:14px;color:var(--mute);margin:8px 0 0}
+.sess{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0}
+.sess summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sess summary::-webkit-details-marker{display:none}
+.sess h3{margin:0;font-size:23px}
+.meta{color:var(--mute);font-size:14px;white-space:nowrap}
+.sess ul{margin:0;padding:0 16px 8px 34px}.sess li{margin:4px 0}
+.sess .nt{margin:0 16px 10px;color:var(--mute);font-size:14px;white-space:pre-wrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 14px;align-items:center}
+.danger{min-height:44px;padding:0 14px;border:1.5px solid var(--red);border-radius:10px;background:none;color:var(--red)}
+.danger.solid{background:var(--red);color:#fff}
+.empty{padding:32px 8px;color:var(--mute);text-align:center}
+@media(max-width:480px){.cal{gap:3px}.cal button{min-height:72px;padding:4px 1px}.cal .pl{font-size:11px}}
+</style>
+<section id="hist" class="wrap" hidden>
+<div class="wk"><button id="wkPrev" aria-label="Previous week">‹</button><b id="wkLbl"></b><button id="wkNext" aria-label="Next week">›</button></div>
+<div class="cal" id="cal"></div>
+<p class="wsum" id="wsum"></p>
+<div id="histList"></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .num{font-size:36px;line-height:1}.stat small{color:var(--mute);font-size:13px;display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.panel h2{margin:0 0 4px;font-size:28px;line-height:1.1}
+.panel h3{margin:14px 0 4px;font-size:21px}
+.panel select{min-height:44px;width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px;margin:6px 0}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;color:var(--ink)}
+.vb{display:grid;grid-template-columns:62px minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.vb i{display:block;height:18px;border-radius:4px;background:var(--blue)}
+.vb span:last-child{text-align:right;white-space:nowrap}
+.prs{width:100%;border-collapse:collapse;font-size:15px}
+.prs td,.prs th{padding:8px 4px;border-top:1px solid var(--line);text-align:left}
+.prs th{font-weight:500;color:var(--mute);font-size:13px}
+.prs td:last-child,.prs th:last-child{text-align:right;white-space:nowrap}
+.bwin{display:flex;gap:8px;margin:8px 0}
+.bwin input{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+.bwin button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.hint{color:var(--mute);font-size:14px;margin:2px 0}
+@media(max-width:420px){.stat .num{font-size:30px}.top h1{font-size:38px}}
+</style>
+<section id="prog" class="wrap" hidden>
+<div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div></div>
+<div class="panel"><h2>Exercise progress</h2><select id="exSel" aria-label="Exercise"></select><p class="hint" id="exHint"></p><div class="fig"><svg id="exChart" role="img" aria-label="Exercise progress chart"></svg></div><h3>Every workout for this exercise</h3><ul class="hl" id="exLog"></ul></div>
+<div class="panel"><h2>Weekly volume</h2><p class="hint">Total pounds moved (weight × reps) per week, last 8 weeks.</p><div id="vol"></div></div>
+<div class="panel"><h2>Personal records</h2><table class="prs"><thead><tr><th>Exercise</th><th>Best set</th></tr></thead><tbody id="prBody"></tbody></table></div>
+<div class="panel"><h2>Bodyweight</h2><p class="hint">Goal 145–150 lb, shaded green. Latest: <b id="sBw">–</b></p><div class="bwin"><input id="bwIn" type="number" inputmode="decimal" step="0.1" placeholder="Today's weight, lb" aria-label="Bodyweight in pounds"><button id="bwAdd">Log</button></div><div class="fig"><svg id="bwChart" role="img" aria-label="Bodyweight chart"></svg></div></div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 14px;position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
+.tile.ok::before{background:var(--ok)}.tile.watch::before{background:var(--gold)}.tile.alert::before{background:var(--red)}
+.tile .tl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)}
+.tile .num{font-size:30px;line-height:1.1;margin:2px 0}
+.tile small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.strl{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.strl li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.up{color:var(--ok);font-weight:600}.dn{color:var(--red);font-weight:600}
+.ai{border:2px solid var(--ink)}
+.ai .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ai .go{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:16px}
+.ai .go[disabled]{opacity:.6}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;background:var(--mute)}
+.pill.ok{background:var(--ok)}.pill.watch{background:var(--gold)}.pill.alert{background:var(--red)}
+.rep h3{font-size:19px;margin:14px 0 2px}
+.rep .hd{font-family:"Barlow Condensed",Inter,sans-serif;font-size:24px;font-weight:700;line-height:1.15;margin:8px 0 0}
+.rep ul{margin:2px 0 0;padding-left:20px}.rep li{margin:4px 0}
+.rep .when{color:var(--mute);font-size:13px;margin-top:10px}
+.askbox{display:flex;gap:8px;margin-top:12px}
+.askbox input{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px;font-size:16px}
+.askbox button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.ans{white-space:pre-wrap;font-size:15px;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.ans:empty{display:none}
+.goals summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:12px}
+.goals textarea{min-height:96px;font-size:15px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.form input,.form select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px;color:var(--ink);width:100%}
+.form .full{grid-column:1/-1}
+.form button{grid-column:1/-1;min-height:46px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.alist{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.alist li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.alist li span{flex:1}.alist .d{color:var(--mute);white-space:nowrap}
+.x{min-width:40px;min-height:40px;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--mute);font-size:18px;line-height:1}
+.imp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+.imp label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px dashed var(--line);border-radius:10px;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.imp input{position:absolute;width:1px;height:1px;opacity:0}
+.mix{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 4px;background:var(--line)}
+.mix i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style>
+<section id="coach" class="wrap" hidden>
+<div class="tiles" id="tiles"></div>
+<div class="panel" id="strP"><h2>Strength trend</h2><p class="hint">Best estimated 1-rep max, last 2 weeks vs the 4 weeks before.</p><ul class="strl" id="strl"></ul></div>
+<div class="panel ai"><h2>AI coach</h2><p class="hint" id="aiHint">Reads your lifts, sports, readiness, bodyweight and food, then tells you how it's going and what to change this week.</p>
+<div class="row2"><button class="go" id="aiGo">Get my check-in</button><span class="hint" id="aiState" role="status"></span></div>
+<div class="rep" id="aiOut"></div>
+<div class="askbox"><input id="askIn" placeholder="Ask your coach, e.g. should I push bench today?" aria-label="Ask your coach"><button id="askGo">Ask</button></div>
+<div class="ans" id="askOut" role="status"></div>
+<details class="goals"><summary>Your goals and context (the coach reads this)</summary><textarea id="goalsIn" aria-label="Your goals and context"></textarea><button class="ghost" id="goalsSave">Save goals</button></details>
+</div>
+<div class="panel"><h2>Sports and activity</h2><p class="hint">Hoops, sprints, wrestling, boxing, anything that isn't in the Log tab. Load = minutes × RPE.</p>
+<div class="mix" id="mix"></div><div class="legend" id="legend"></div>
+<div class="form"><label>Date<input type="date" id="aDate"></label><label>Activity<select id="aType"></select></label><label>Minutes<input type="number" inputmode="numeric" id="aMin" min="1" max="600" placeholder="60"></label><label>How hard (RPE)<select id="aRpe"><option value="">RPE</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><label class="full">Note<input id="aNote" placeholder="Optional, e.g. 5v5 full court, ankle felt fine" maxlength="200"></label><button id="aAdd">Log activity</button></div>
+<ul class="alist" id="alist"></ul></div>
+<div class="panel"><h2>Food</h2><p class="hint" id="fHint"></p>
+<div class="form"><label>Date<input type="date" id="fDate"></label><label>Calories<input type="number" inputmode="numeric" id="fK" placeholder="2400"></label><label>Protein, g<input type="number" inputmode="numeric" id="fP" placeholder="160"></label><label>Carbs, g<input type="number" inputmode="numeric" id="fC" placeholder="optional"></label><label class="full">Fat, g<input type="number" inputmode="numeric" id="fF" placeholder="optional"></label><button id="fAdd">Save day</button></div>
+<div class="imp"><label class="btn" for="mfpIn">Import MyFitnessPal CSVs</label><input type="file" id="mfpIn" accept=".csv,text/csv" multiple><span class="hint" id="mfpState" role="status"></span></div>
+<p class="hint">In MyFitnessPal on the web: Reports › Export Data (Premium). Unzip the email and pick the Nutrition, Progress and Exercise files. Food, weigh-ins and exercise all import.</p>
+<ul class="alist" id="flist"></ul></div>
+</section>
+
+<script src="app.js"></script>
+</body></html>
