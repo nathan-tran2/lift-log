@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lift log</title>
-<meta name="claude:search" content="A personal workout logging app for a six-day upper-body dumbbell and pull-up program, in the style of TrainHeroic. Log weight, reps and RPE for every set next to last time's numbers, save each exercise as you go, get next-step suggestions and PR badges, do a readiness check-in, time the session, and browse a weekly calendar, per-exercise history, progress charts, weekly volume and bodyweight. Adapts each next set's weight and reps from your RPE, a pre-workout ready check and past workouts, with a 50 lb dumbbell cap. A Coach tab adds an AI weekly check-in and ask-your-coach box, status tiles for training load, readiness, bodyweight trend, food and strength, a sports and activity log (basketball, sprints, wrestling, boxing) and MyFitnessPal CSV import. Borrowed from Endless Strength: per-day warm-ups, exercise swaps, reordering, exercise notes, a barbell maxes table with kg/lb and percentages, recent PRs, a printable program and a help page. Plate-red header, ruled set rows. Also called a lifting tracker, gym log or workout journal.">
+<meta name="claude:search" content="A personal workout logging app for a six-day upper-body dumbbell and pull-up program, in the style of TrainHeroic. Log weight, reps and RPE for every set next to last time's numbers, save each exercise as you go, get next-step suggestions and PR badges, do a readiness check-in, time the session, and browse a weekly calendar, per-exercise history, progress charts, weekly volume and bodyweight. Adapts each next set's weight and reps from your RPE, a pre-workout ready check and past workouts, with a 50 lb dumbbell cap. A Coach tab adds an AI weekly check-in and ask-your-coach box, status tiles for training load, readiness, bodyweight trend, food and strength, a sports and activity log (basketball, sprints, wrestling, boxing) and MyFitnessPal CSV import. Borrowed from Endless Strength: per-day warm-ups, exercise swaps, reordering, exercise notes, a barbell maxes table with kg/lb and percentages, recent PRs, a printable program and a help page. Ideas taken from TrainHeroic, Fitbod, Hevy and Strong: a muscle recovery map, a workout-complete summary with tonnage and PRs, week streaks and a lifetime pounds-lifted counter, shown on a barbell that loads a plate per workout. Dark gym theme with competition-plate colors. Plate-red header, ruled set rows. Also called a lifting tracker, gym log or workout journal.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <h1>Lift log</h1>
 <button class="helpb" id="helpBtn" aria-label="Help: how Lift log works">?</button>
 <p id="nextLine">Loading your log…</p>
+<div class="wbar" id="wbar"></div>
 <nav class="tabs" role="tablist" aria-label="Sections">
 <button role="tab" data-tab="log" aria-selected="true">Log</button>
 <button role="tab" data-tab="hist" aria-selected="false">Calendar</button>
@@ -144,6 +145,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <div class="rbar" id="rbar" hidden><span id="rbarTxt"></span><span class="rb"><button class="ghost" id="rbarAsk">Ask coach</button><button class="ghost" id="rbarEdit">Redo check</button></span></div>
 <div id="work">
 <p class="rpeh">RPE is how hard a set felt. 10 = nothing left, 9 = 1 rep left, 8 = 2 left, 7 = 3 left. Gray italic numbers are targets. Type your actual reps and RPE (or tap ✓ to log the targets) and the next set adjusts.</p>
+<p class="mline" id="mLine" hidden></p>
 <div id="exList"></div>
 <div class="addex"><input id="newEx" placeholder="Add an exercise, e.g. DB floor press" aria-label="New exercise name"><button class="ghost" id="addExBtn">Add</button></div>
 <label for="notes" class="nl">Notes: ankle, energy, anything worth remembering</label>
@@ -211,7 +213,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 @media(max-width:420px){.stat .num{font-size:30px}.top h1{font-size:38px}}
 </style>
 <section id="prog" class="wrap" hidden>
-<div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div></div>
+<div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div><div class="stat"><div class="num" id="sLife">0</div><small>lb lifted, all time</small></div><div class="stat"><div class="num" id="sStreak">0</div><small>week streak (3+ lifts)</small></div></div>
 <div class="panel"><h2>Recent PRs</h2><p class="hint">New bests in the last 30 days.</p><ul class="hl" id="rprs"></ul></div>
 <div class="panel" id="maxP"><div class="ph"><h2>Maxes</h2><div class="seg" role="group" aria-label="Units for maxes"><button data-u="kg">kg</button><button data-u="lb">lb</button></div></div><p class="hint">Barbell 1-rep maxes for the platform and SBD blocks. The coach reads these too.</p>
 <table class="prs"><thead><tr><th>Lift</th><th>Max</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="maxBody"></tbody></table>
@@ -272,6 +274,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </style>
 <section id="coach" class="wrap" hidden>
 <div class="tiles" id="tiles"></div>
+<div class="panel" id="musP"><h2>Muscle recovery</h2><p class="hint">Estimated from your logged sets, their RPE, sports, and how long ago you did them. Fresh muscles are ready for hard work. It's an estimate: if something feels beat up, trust that.</p><div class="mgrid" id="mgrid"></div></div>
 <div class="panel" id="strP"><h2>Strength trend</h2><p class="hint">Best estimated 1-rep max, last 2 weeks vs the 4 weeks before.</p><ul class="strl" id="strl"></ul></div>
 <div class="panel ai"><h2>AI coach</h2><p class="hint" id="aiHint">Reads your lifts, sports, readiness, bodyweight and food, then tells you how it's going and what to change this week.</p>
 <div class="row2"><button class="go" id="aiGo">Get my check-in</button><span class="hint" id="aiState" role="status"></span></div>
@@ -307,6 +310,54 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .days button[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
 .adv{border-left:3px solid var(--blue)}
 </style>
+
+<style>
+/* GYM THEME: dark iron, knurled texture, competition-plate accents */
+:root{color-scheme:dark;--bg:#0e0f11;--card:#17181b;--ink:#f3f2ee;--mute:#a4a9b1;--line:#2c2f35;--red:#c42d23;--redt:#ff6b5e;--blue:#7aa2ff;--ok:#4cc38a;--gold:#f2c14e;--onc:#111214;
+ --shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 28px rgba(0,0,0,.35);--p1:#d33a2f;--p2:#2f6fde;--p3:#f2c14e;--p4:#2fa36b;--p5:#e9e9e4}
+body{background-color:var(--bg);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(255,255,255,.022) 0 1px,transparent 1px 7px);background-attachment:fixed}
+.top{background:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(160deg,#c42d23 0%,#8e1f17 70%,#5e140f 100%);border-bottom:3px solid #000;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.top h1{font-size:46px;text-transform:uppercase;letter-spacing:1.5px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tabs{background:rgba(0,0,0,.35)}
+.tabs button{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:16px;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:420px){.tabs button{font-size:18px;letter-spacing:.8px;text-transform:uppercase}}
+.tabs button[aria-selected=true]{background:#f3f2ee;color:#111214}
+.ex,.panel,.tile,.sess,.stat,.gate,.warm,.rbar{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 40%),var(--card);border-color:var(--line)}
+#exList .ex{border-top:5px solid var(--p1)}
+#exList .ex[data-pc="2"]{border-top-color:var(--p2)}#exList .ex[data-pc="3"]{border-top-color:var(--p3)}#exList .ex[data-pc="4"]{border-top-color:var(--p4)}#exList .ex[data-pc="5"]{border-top-color:var(--p5)}
+h2,h3,.exh h3{text-transform:uppercase;letter-spacing:.6px}
+.main,.ai .go{text-transform:uppercase;letter-spacing:1px;font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:20px;box-shadow:0 4px 0 #5e140f}
+.main:active,.ai .go:active{transform:translateY(2px);box-shadow:0 2px 0 #5e140f}
+.stat .num,.tile .num{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif}
+input,select,textarea{color-scheme:dark}
+/* week barbell */
+.wbar{margin:4px 0 12px}
+.wbar svg{display:block;width:100%;height:auto;max-height:84px}
+.wbar p{margin:2px 0 0;font-size:15px;display:flex;gap:0 14px;flex-wrap:wrap;line-height:1.5}
+.wbar b{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:19px;letter-spacing:.3px}
+/* muscle recovery */
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.mus{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.mus .mh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:15px}
+.mus .mh b{font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:20px}
+.mus .mb{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.mus .mb i{display:block;height:100%;border-radius:4px}
+.mus small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.mline{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.mline.warn{border-color:var(--gold)}
+/* workout complete */
+dialog.sum{border:0;padding:0;background:transparent;color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog.sum::backdrop{background:rgba(0,0,0,.72)}
+.sumIn{background:radial-gradient(120% 80% at 100% 0%,rgba(196,45,35,.35),transparent 60%),var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.kicker{margin:0;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:1.4px;font-size:13px}
+.sumIn h2{margin:2px 0 12px;font-size:32px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sgrid div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.sgrid b{display:block;font-family:"Barlow Condensed","Atkinson Hyperlegible",sans-serif;font-size:30px;line-height:1}
+.sgrid small{color:var(--mute);font-size:13px}
+.sumIn ul{margin:10px 0 0;padding-left:20px}.sumIn li{margin:3px 0}
+.sumIn .life{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(242,193,78,.1);border:1px solid rgba(242,193,78,.35)}
+.sumIn .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.sumIn .row2 .main{flex:1;margin:0}
+</style>
 <section id="help" class="wrap" hidden><div class="panel"><h2>How Lift log works</h2><dl class="faq">
 <dt>What do I do first?</dt><dd>Open Log. Do the 15-second ready check, then work down the list. Your next set is highlighted in blue.</dd>
 <dt>What are the gray numbers?</dt><dd>Targets. Type what you actually did, or tap ✓ to log the target as-is. The next set adjusts from what you enter.</dd>
@@ -320,6 +371,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </dl><button class="main" id="helpBack" style="margin:14px 0 0">Back to my log</button></div>
 <div class="panel"><h2>Account</h2><div id="acctBox"></div></div>
 <div class="panel"><h2>Your data</h2><p class="hint">Download everything as one file, or bring in a backup from another copy of Lift log.</p><div class="drow"><button class="ghost" id="expBtn">Download a backup</button><label class="ghost" for="impIn" style="display:inline-flex;align-items:center;cursor:pointer">Import a backup</label><input type="file" id="impIn" accept="application/json,.json" class="visually-hidden"></div><p class="hint" id="impState" role="status"></p></div></section>
+<dialog class="sum" id="sumDlg" aria-labelledby="sumTitle"><div class="sumIn"><p class="kicker">Workout complete</p><h2 id="sumTitle"></h2><div class="sgrid" id="sumGrid"></div><div id="sumPRs"></div><p id="sumMus" class="hint"></p><p class="life" id="sumLife"></p><div class="row2"><button class="main" id="sumCal">Done</button><button class="ghost" id="sumCoach">Ask coach</button></div></div></dialog>
 <div id="printArea" aria-hidden="true"></div>
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
