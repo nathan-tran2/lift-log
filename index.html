@@ -151,6 +151,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </style>
 <section id="log" class="wrap">
 <div class="drow"><label for="wDate">Workout date</label><input type="date" id="wDate"><span class="back" id="backNote"></span><span class="clock" id="clock"></span></div>
+<div class="progbar"><span>Program: <b id="progName">Home upper-body</b></span><button class="ghost" id="progEdit" aria-haspopup="dialog">Programs</button></div>
 <div class="days" id="days" aria-label="Workout day"></div>
 <div class="gate" id="gate" hidden><h2>Ready check</h2><p class="hint">15 seconds. Your answers set today's weights and reps.</p><div id="gateRows"></div><label class="bootl"><input type="checkbox" id="bootChk"> In the boot today (no leg drive on bench)</label><div class="gb"><button class="main" id="gateGo">Start workout</button><button class="ghost" id="gateSkip">Skip</button></div></div>
 <div class="rbar" id="rbar" hidden><span id="rbarTxt"></span><span class="rb"><button class="ghost" id="rbarAsk">Ask coach</button><button class="ghost" id="rbarEdit">Redo check</button></span></div>
@@ -467,6 +468,33 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .netpill{display:inline-block;margin:-6px 0 12px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--ink);font-size:14px}
 .netpill[hidden]{display:none}
 
+
+/* program builder */
+.progbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;font-size:15px;color:var(--mute)}
+.progbar b{color:var(--ink)}.progbar .ghost{min-height:44px;border-radius:999px;padding:0 16px}
+.bootwarn{margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 50%,var(--line));background:color-mix(in srgb,var(--gold) 12%,var(--card));color:var(--ink);font-size:15px}
+dialog.pdlg{width:min(640px,calc(100vw - 16px))}
+.pdIn{max-height:calc(100vh - 32px);overflow:auto}
+.pdh{display:flex;justify-content:space-between;align-items:center;gap:10px}.pdh h2{margin:0}
+.plist{border:0;margin:10px 0;padding:0;display:grid;gap:6px}
+.pitem{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card2);cursor:pointer;min-height:44px}
+.pitem input{width:20px;height:20px;flex:none}.pitem span{display:flex;flex-direction:column}.pitem small{color:var(--mute);font-size:13px}
+.pitem:has(input:checked){border-color:var(--blue)}
+.pview{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px;font-size:14px}.pview li{padding:8px 0;border-top:1px solid var(--line)}
+.pdb{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pdb .main{flex:1;margin:0}.pdb button{min-height:44px}
+.pnew{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}.pnew button{min-height:44px}
+.ped h3{margin:14px 0 6px}
+.pfl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1}
+.pfl input,.pex input{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);padding:0 10px;font-size:16px;width:100%;box-sizing:border-box}
+.pday{border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:10px 12px}.pday legend{font-weight:700;padding:0 6px}
+.pdr{display:flex;gap:8px}
+.pxh,.pex{display:grid;grid-template-columns:minmax(0,2.2fr) 56px minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.pxh{font-size:12px;color:var(--mute);margin-top:8px}
+.pex{margin-top:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.pex .pcue{grid-column:1 / -1}
+.pxb{display:flex;gap:4px}.pxb button{min-width:44px;min-height:44px;padding:0}
+.perr{color:var(--redt);font-weight:600}
+@media (max-width:480px){.pxh{display:none}.pex{grid-template-columns:1fr 1fr 1fr}.pex input[data-px="0"]{grid-column:1 / -1}.pxb{grid-column:1 / -1;justify-content:flex-end}.pdr{flex-direction:column}}
 /* weightlifting mode */
 .ex.wl .row.o,.ex.wl .lbl.o{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 44px}
 .ex.wl .lbl{grid-template-columns:30px minmax(0,.8fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) 44px}
@@ -557,13 +585,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 <div class="panel"><h2>Account</h2><div id="acctBox"></div></div>
 <div class="panel"><h2>Your data</h2><p class="hint">Download everything as one file, or bring in a backup from another copy of Lift log.</p><div class="drow"><button class="ghost" id="expBtn">Download a backup</button><label class="ghost" for="impIn" style="display:inline-flex;align-items:center;cursor:pointer">Import a backup</label><input type="file" id="impIn" accept="application/json,.json" class="visually-hidden"></div><p class="hint" id="impState" role="status"></p></div></section>
 <dialog class="sum" id="sumDlg" aria-labelledby="sumTitle"><div class="sumIn"><p class="kicker">Workout complete</p><h2 id="sumTitle"></h2><div class="sgrid" id="sumGrid"></div><div id="sumPRs"></div><p id="sumMus" class="hint"></p><p class="life" id="sumLife"></p><div class="row2"><button class="main" id="sumCal">Done</button><button class="ghost" id="sumCoach">Ask coach</button></div></div></dialog>
+<dialog class="sum pdlg" id="progDlg" aria-labelledby="progTitle"><div class="sumIn pdIn" id="progIn"></div></dialog>
 <div id="printArea" aria-hidden="true"></div>
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612181626"></script>
-<script src="backend.js?v=202612181626"></script>
-<script src="claude-client.js?v=202612181626"></script>
-<script src="app.js?v=202612181626"></script>
+<script src="config.js?v=202612181840"></script>
+<script src="backend.js?v=202612181840"></script>
+<script src="claude-client.js?v=202612181840"></script>
+<script src="app.js?v=202612181840"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>

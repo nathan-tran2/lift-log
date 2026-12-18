@@ -1,12 +1,14 @@
 {var RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-const PROGRAM={
+const DEFAULT_PROGRAM={
 1:{n:"Push",f:"chest focus",x:[["DB bench press",4,"8–12",50,"3 s down, pause on chest."],["Incline DB press",3,"10–12",50,"Flat bench only? Do paused DB bench instead."],["DB fly",3,"12–15",35,""],["Seated DB shoulder press",3,"10",45,""],["Skull crusher",3,"12",30,""],["Stool dips, max reps",1,"max",0,"One all-out set to finish. Knees bent, booted foot off the floor, elbows to 90°. Stop when your form breaks."]]},
 2:{n:"Pull",f:"back width",x:[["Pull-up",5,"max",0,"3 s lowering. Step down onto your good leg."],["Chest-supported DB row",4,"10–12",50,"Face-down on the bench, squeeze at the top."],["DB pullover",3,"12",50,""],["Prone rear-delt fly",3,"15",20,""],["Seated hammer curl",3,"10–12",35,""]]},
 5:{n:"Shoulders + arms",f:"delts and arms",x:[["Seated Arnold press",4,"10",35,""],["Seated lateral raise",4,"15",20,"Last set: drop set 20, then 15, then 10."],["Seated incline curl",3,"10–12",30,"Superset with the triceps extension."],["Seated overhead extension, 2 DBs",3,"12",25,"One PowerBlock per hand, palms facing in, elbows pointing up. Lower behind your head, then lock out."],["DB close-grip press",1,"max",40,"Dumbbells touching, elbows tucked."]]},
 3:{n:"Push",f:"incline focus",x:[["Incline DB press",4,"8–12",50,"4 s down, 1 s pause at the bottom."],["DB bench press, 1.5 reps",3,"8–10",50,"Down, halfway up, down, all the way up = 1 rep."],["Seated DB shoulder press",3,"10–12",40,"Get 40×12 on every set, then move to 45."],["Seated lateral raise",3,"15–20",20,"Last set: drop set 20, then 15, then 10."],["Stool dips",3,"8–15",0,"Two sturdy stools, same height. Knees bent, booted foot off the floor. Lower until elbows hit 90°. Step down onto your good leg."],["Seated overhead extension, 2 DBs",2,"12–15",25,"One PowerBlock per hand, palms facing in."]]},
 4:{n:"Pull",f:"back thickness",x:[["Chin-up",4,"8–15",0,"3 s lowering. Stop each set 1–2 reps short of failure."],["Chest-supported DB row, pause",4,"10–12",50,"Face-down on the bench, hold 2 s at the top of every rep. No weight on the ankle."],["Wide-grip pull-up",3,"6–12",0,"Stop 1–2 reps short of failure."],["Prone rear-delt fly",3,"15–20",20,""],["Seated DB curl",3,"10–12",30,""]]},
 6:{n:"Arms + core",f:"bonus day",x:[["Seated DB curl",4,"10–12",30,"Superset with skull crushers."],["Skull crusher",4,"10–12",30,""],["Seated hammer curl",2,"12–15",30,""],["Seated overhead extension, 2 DBs",3,"12",25,"One PowerBlock per hand, palms facing in, elbows up."],["Seated lateral raise",3,"15–20",20,""],["Dead bug",3,"10 each side",0,""],["Hollow hold",3,"30–45 s",0,"Log seconds in the reps box."]]}};
+let PROGRAM=DEFAULT_PROGRAM,progs=[],activeProg=(()=>{try{return localStorage.getItem("liftlog.prog")||"default"}catch(e){return"default"}})();
+const dayNums=()=>Object.keys(PROGRAM).map(Number).sort((a,b)=>a-b);
 const READY=[["sleep","Sleep","last night"],["energy","Energy",""],["sore","Muscle soreness","5 = fresh"],["stress","Stress","5 = calm"],["ankle","Ankle","5 = no pain"]];
 const CAP=50,INC=2.5;
 const $=s=>document.querySelector(s);
@@ -45,7 +47,7 @@ for(const k in drafts){const d=drafts[k];(d.ex||[]).forEach((e,i)=>{if(e.name===
 for(const k in drafts){const d=drafts[k];if(d.readyDone===undefined)d.readyDone=(d.ex||[]).some(e=>e.sets.some(s=>s.d||String(s.r).trim()!==""));if(d.boot===undefined)d.boot=true}
 try{Object.values(drafts).forEach(d=>(d&&d.ex||[]).forEach(e=>{if(e.name==="Overhead DB triceps extension"){e.name="Seated overhead extension, 2 DBs";e.tgt={s:3,r:"12",w:25,c:"One PowerBlock per hand, palms facing in, elbows pointing up. Lower behind your head, then lock out."};e.sets.forEach(s=>{if(Number(s.w)>=50)s.w=25})}}))}catch(e){}
 const saveDrafts=()=>{try{localStorage.setItem(LD,JSON.stringify(drafts))}catch(e){}};
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({sessions,bw,acts,food,coachR,goals,maxes,BWG}))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({sessions,bw,acts,food,coachR,goals,maxes,BWG,progs,activeProg}))}catch(e){}};
 const say=m=>{$("#status").textContent=m||""};
 let q=Promise.resolve();const enqueue=f=>(q=q.then(f,f));
 
@@ -65,15 +67,16 @@ if(hit&&w>0)return`You hit the top of the range last time. Go up to ${dbx?Math.m
 if(hit)return"You hit the target last time. Add reps or slow down the lowering.";
 return"Beat last time: add one rep to at least one set at the same weight."}
 function rpeFor(name,r){if(String(r)==="max")return"9–10";if(/dead bug|hollow/i.test(name))return"7";if(/fly|raise|curl|crusher|extension/i.test(name))return"8–9";return"7–8"}
-function nextFor(ds,incl){const ws=wkStart(ds),done=new Set(sessions.filter(s=>s.date>=ws&&(incl?s.date<=ds:s.date<ds)).map(s=>Number(s.day)));for(let n=1;n<=6;n++)if(!done.has(n))return n;return 1}
+function nextFor(ds,incl){const ws=wkStart(ds),done=new Set(sessions.filter(s=>s.date>=ws&&(incl?s.date<=ds:s.date<ds)&&(s.prog||"default")===activeProg).map(s=>Number(s.day))),N=dayNums();for(const n of N)if(!done.has(n))return n;return N[0]}
 function nextDay(){return nextFor(today(),true)}
-function startDay(){const s=sessions.find(x=>x.date===today());return s&&!touched?Number(s.day):nextDay()}
+function startDay(){const s=sessions.find(x=>x.date===today()&&(x.prog||"default")===activeProg);return s&&!touched&&PROGRAM[Number(s.day)]?Number(s.day):nextDay()}
 const bootDef=()=>{try{return localStorage.getItem("liftlog.boot")!=="0"}catch(e){return true}};
-function build(d){return{day:d,used:false,notes:"",ready:{},readyDone:false,boot:bootDef(),srpe:"",start:null,ex:PROGRAM[d].x.map(([name,s,r,w,c])=>{const L=lastOf(name);return{name,tgt:{s,r,w,c},rpe:"",saved:false,sets:Array.from({length:s},(_,j)=>({w:L&&L.sets[j]&&Number(L.sets[j].w)>0?L.sets[j].w:(w||""),r:"",d:false}))}})}}
-function draftFor(d){if(!drafts[d])drafts[d]=build(d);return drafts[d]}
+function build(d){return{day:d,prog:activeProg,used:false,notes:"",ready:{},readyDone:false,boot:bootDef(),srpe:"",start:null,ex:PROGRAM[d].x.map(([name,s,r,w,c])=>{const L=lastOf(name);if(isWL(name)){const pct=/%/.test(String(w))?String(w):"",ps=pctList(pct,s),f=maxFor(name);return{name,u:"kg",tgt:{s,r,pct,c,w:null},rpe:"",saved:false,sets:Array.from({length:s},(_,j)=>({w:f&&ps?Math.round(+f.m.kg*ps[j]):"",r:"",d:false}))}}return{name,tgt:{s,r,w,c},rpe:"",saved:false,sets:Array.from({length:s},(_,j)=>({w:L&&L.sets[j]&&Number(L.sets[j].w)>0?L.sets[j].w:(w||""),r:"",d:false}))}})}}
+const draftLogged=x=>!!x&&(x.ex||[]).some(e=>!e.saved&&e.sets.some(st=>st.d||String(st.r??"").trim()!==""));
+function draftFor(d){if(!PROGRAM[d])d=day=dayNums()[0];const x=drafts[d];if(!x||(x.prog||"default")!==activeProg&&!draftLogged(x))drafts[d]=build(d);return drafts[d]}
 function use(d){d.used=true;touched=true;if(!d.start)d.start=Date.now()}
 
-function renderDays(){const nx=nextDay();$("#days").innerHTML=[1,2,3,4,5,6].map(n=>`<button aria-pressed="${n===day}" data-day="${n}">Day ${n} · ${esc(PROGRAM[n].n)}<small>${n===nx?'<span class="nx">Up next</span>':esc(PROGRAM[n].f)}</small></button>`).join("")}
+function renderDays(){const nx=nextDay();$("#days").innerHTML=dayNums().map(n=>`<button aria-pressed="${n===day}" data-day="${n}">Day ${n} · ${esc(PROGRAM[n].n)}<small>${n===nx?'<span class="nx">Up next</span>':esc(PROGRAM[n].f)}</small></button>`).join("")}
 function rscore(d){const v=READY.map(([k])=>Number((d.ready||{})[k])).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function rf(d){const a=rscore(d);return a==null?1:a>=4?1:a>=3.25?.97:a>=2.5?.93:.88}
 const range=t=>{const m=String(t&&t.r||"").match(/(\d+)\D+(\d+)/);if(m)return[+m[1],+m[2]];const n=parseInt(t&&t.r);return n?(n>=30?[n,n]:[n-1,n+1]):null};
@@ -178,7 +181,7 @@ function histHtml(name,n){const h=histOf(name).slice(0,n);if(!h.length)return'<p
 return`<ul class="hl">${h.map(x=>`<li><span><span class="d">${esc(fmtD(x.date))}</span> ${isPR(name,x.s)?'<span class="pr">PR</span>':""}</span><span>${x.sets.map(s=>esc(fmtR(s))).join(", ")}${x.rpe?` · RPE ${esc(x.rpe)}`:""}</span></li>`).join("")}</ul>`}
 function renderLog(){const d=draftFor(day);$("#wDate").value=wd;$("#backNote").textContent=wd!==today()?`Logging a past day: ${fmtD(wd)}`:"";
 const gate=!d.readyDone&&wd===today()&&!curSess();$("#gate").hidden=!gate;$("#work").hidden=gate;$("#rbar").hidden=gate||wd!==today();if(gate)renderGate();else renderRbar(d);
-$("#exList").innerHTML=warmHtml(d)+d.ex.map(card).join("");hydrateMedia($("#exList"));renderMLine(d);d.ex.forEach((_,i)=>adapt(i));$("#notes").value=d.notes||"";$("#srpe").value=d.srpe||"";tickClock()}
+const legx=d.boot!==false&&d.ex.some(e=>isOly(e.name)||(musOf(e.name).legs||0)>=1);$("#exList").innerHTML=(legx?'<p class="bootwarn" role="note">You\'re marked as in the walking boot today. Swap or skip the leg and Olympic lifts until your doctor or PT clears them.</p>':"")+warmHtml(d)+d.ex.map(card).join("");hydrateMedia($("#exList"));renderMLine(d);d.ex.forEach((_,i)=>adapt(i));$("#notes").value=d.notes||"";$("#srpe").value=d.srpe||"";tickClock()}
 function renderHead(){renderWeekBar();const nx=nextDay(),p=PROGRAM[nx];$("#nextLine").textContent=`Up next: Day ${nx} · ${p.n}, ${p.f}`+(sessions[0]?` · last workout ${fmtD(sessions[0].date)}`:"")}
 
 function renderCal(){const ws=addD(wkStart(today()),wkOff*7),td=today();$("#wkLbl").textContent=`${fmtS(ws)} – ${fmtS(addD(ws,6))}`;let done=0;
@@ -268,7 +271,79 @@ function renderLoader(w){const el=$("#loader");if(!el)return;const u=unit;if(w==
  $("#ldGo").onclick=()=>{const v=parseFloat($("#ldW").value);if(isFinite(v)&&v>0){document.querySelectorAll("#pct button").forEach(b=>b.setAttribute("aria-pressed","false"));renderLoader(Math.round(v*2)/2)}};
  $("#ldW").onkeydown=e=>{if(e.key==="Enter")$("#ldGo").click()}}
 
-function renderAll(){const d=drafts[day];if(d&&!d.used)drafts[day]=build(day);renderHead();renderDays();renderLog();renderHist();renderProg();renderCoach()}
+
+/* ---------- program builder: save, edit and switch training blocks ---------- */
+const DEF_NAME="Home upper-body (6 days)";
+function progName(){const p=progs.find(x=>x.id===activeProg);return p?p.name:DEF_NAME}
+function pctList(pct,n){const m=String(pct).match(/(\d+(?:\.\d+)?)\s*(?:[–-]\s*(\d+(?:\.\d+)?))?\s*%/);if(!m)return null;const lo=+m[1]/100,hi=(m[2]?+m[2]:+m[1])/100;return Array.from({length:n},(_,k)=>n>1?lo+(hi-lo)*k/(n-1):lo)}
+const progMap=p=>Object.fromEntries(p.days.map((d,k)=>[k+1,{n:d.n||`Day ${k+1}`,f:d.f||"",x:(d.x||[]).filter(r=>r&&String(r[0]).trim()).map(r=>[String(r[0]).trim().slice(0,60),Math.max(1,Math.min(10,+r[1]||3)),String(r[2]||"8–12").slice(0,20),/%/.test(String(r[3]))?String(r[3]).slice(0,20):(+r[3]||0),String(r[4]||"").slice(0,200)])}]));
+const defDoc=()=>({id:"default",name:DEF_NAME,days:dayNumsOf(DEFAULT_PROGRAM).map(n=>({n:DEFAULT_PROGRAM[n].n,f:DEFAULT_PROGRAM[n].f,x:DEFAULT_PROGRAM[n].x.map(r=>r.slice())}))});
+const dayNumsOf=P=>Object.keys(P).map(Number).sort((a,b)=>a-b);
+function applyProgram(quiet){const p=progs.find(x=>x.id===activeProg);if(!p)activeProg="default";PROGRAM=p&&p.days.length?progMap(p):DEFAULT_PROGRAM;if(!PROGRAM[day])day=dayNums()[0];
+ for(const k in drafts){const x=drafts[k];if(x&&(x.prog||"default")!==activeProg&&!draftLogged(x))delete drafts[k]}
+ try{localStorage.setItem("liftlog.prog",activeProg)}catch(e){}const pn=$("#progName");if(pn)pn.textContent=progName();
+ if(!quiet&&mode!=="loading"){if(!touched)day=startDay();renderAll()}}
+const PTPL={
+ wl:{name:"Weightlifting meet prep (4 days)",days:[
+  {n:"Snatch + squat",f:"snatch focus",x:[["Snatch",5,"2","70–80%","Speed under the bar beats load."],["Snatch pull",3,"3","90–100%","Percent of your snatch."],["Back squat",4,"5","","Leave 2 reps in the tank."],["Plank",3,"45 s",0,"Log seconds in the reps box."]]},
+  {n:"C&J + pull",f:"clean & jerk focus",x:[["Clean & Jerk",5,"1","70–85%","Mark a miss if either part misses, and tag which."],["Clean pull",3,"3","95–105%","Percent of your clean."],["Front squat",4,"3","","Upright, elbows high."]]},
+  {n:"Upper + accessories",f:"pressing and back",x:[["DB bench press",3,"8–12",50,""],["Pull-up",4,"max",0,""],["Seated DB shoulder press",3,"10",45,""],["Chest-supported DB row",3,"10–12",50,""]]},
+  {n:"Heavy day",f:"heavy singles",x:[["Snatch",6,"1","75–88%","Plan the top single before you start."],["Clean & Jerk",6,"1","75–88%","Stop building when speed drops."]]}]},
+ ul:{name:"Upper / lower (4 days)",days:[
+  {n:"Upper A",f:"press focus",x:[["DB bench press",4,"8–12",50,""],["Chest-supported DB row",4,"10–12",50,""],["Seated DB shoulder press",3,"10",45,""],["Pull-up",3,"max",0,""]]},
+  {n:"Lower A",f:"squat focus",x:[["Back squat",4,"5","",""],["Romanian deadlift",3,"8","",""],["Walking lunge",3,"10 each",0,""],["Plank",3,"45 s",0,"Log seconds in the reps box."]]},
+  {n:"Upper B",f:"pull focus",x:[["Pull-up",4,"max",0,""],["Incline DB press",3,"10–12",50,""],["Seated lateral raise",3,"15",20,""],["Seated hammer curl",3,"10–12",35,""]]},
+  {n:"Lower B",f:"hinge focus",x:[["Front squat",4,"4","",""],["Deadlift",3,"3","","Keep it conservative with your back history."],["Split squat",3,"8 each","",""],["Standing calf raise",3,"12",0,""]]}]},
+ blank:{name:"New program",days:[{n:"Day 1",f:"",x:[["",3,"8–12","",""]]}]}};
+let pSel=null,pEd=null,pErr="";
+const pDocs=()=>[defDoc(),...progs];
+function openProgs(){pSel=activeProg;pEd=null;pErr="";renderProgDlg();const dl=$("#progDlg");if(dl.showModal)dl.showModal();else dl.setAttribute("open","");const f=dl.querySelector('input[name="psel"]:checked');if(f)f.focus()}
+function closeProgs(){const dl=$("#progDlg");if(dl.close)dl.close();else dl.removeAttribute("open");$("#progEdit").focus()}
+function renderProgDlg(){const el=$("#progIn"),P=pDocs(),sel=P.find(x=>x.id===pSel)||P[0],ed=pEd;
+ const list=P.map(x=>`<label class="pitem"><input type="radio" name="psel" value="${esc(x.id)}"${x.id===sel.id?" checked":""}><span><b>${esc(x.name)}</b><small>${x.days.length} day${x.days.length>1?"s":""}${x.id===activeProg?" · in use":""}${x.id==="default"?" · built in":""}</small></span></label>`).join("");
+ const view=sel.days.map((d,k)=>`<li><b>Day ${k+1} · ${esc(d.n)}</b>${d.f?` <span class="meta">${esc(d.f)}</span>`:""}<br><span class="meta">${d.x.filter(r=>String(r[0]).trim()).map(r=>`${esc(r[0])} ${esc(r[1])}×${esc(r[2])}${r[3]?` @ ${esc(r[3])}${/%/.test(String(r[3]))?"":" lb"}`:""}`).join(" · ")}</span></li>`).join("");
+ const edit=ed?`<div class="ped"><h3>Editing</h3><label class="pfl">Program name <input id="pdName" value="${esc(ed.name)}" maxlength="60"></label>
+  ${ed.days.map((d,k)=>`<fieldset class="pday"><legend>Day ${k+1}</legend><div class="pdr"><label class="pfl">Name <input data-pf="n" data-d="${k}" value="${esc(d.n)}" maxlength="40"></label><label class="pfl">Focus <input data-pf="f" data-d="${k}" value="${esc(d.f||"")}" maxlength="40" placeholder="optional"></label></div>
+   <div class="pxh" aria-hidden="true"><span>Exercise</span><span>Sets</span><span>Reps</span><span>lb or %</span><span></span></div>
+   ${d.x.map((r,j)=>`<div class="pex"><input data-px="0" data-d="${k}" data-j="${j}" value="${esc(r[0])}" maxlength="60" placeholder="e.g. Back squat" aria-label="Day ${k+1} exercise ${j+1} name"><input data-px="1" data-d="${k}" data-j="${j}" type="number" min="1" max="10" value="${esc(r[1])}" aria-label="Day ${k+1} exercise ${j+1} sets"><input data-px="2" data-d="${k}" data-j="${j}" value="${esc(r[2])}" maxlength="20" aria-label="Day ${k+1} exercise ${j+1} reps, like 8–12, 5 or max"><input data-px="3" data-d="${k}" data-j="${j}" value="${esc(r[3]??"")}" maxlength="20" placeholder="${isWL(r[0])?"70–80%":"lb"}" aria-label="Day ${k+1} exercise ${j+1} starting weight in lb, or percent of max for weightlifting"><span class="pxb"><button class="ghost" data-pa="xup" data-d="${k}" data-j="${j}" aria-label="Move exercise ${j+1} up"${j?"":" disabled"}>↑</button><button class="ghost" data-pa="xdel" data-d="${k}" data-j="${j}" aria-label="Remove exercise ${j+1} from day ${k+1}">✕</button></span><input class="pcue" data-px="4" data-d="${k}" data-j="${j}" value="${esc(r[4]||"")}" maxlength="200" placeholder="Cue (optional)" aria-label="Day ${k+1} exercise ${j+1} coaching cue"></div>`).join("")}
+   <div class="pdb"><button class="ghost" data-pa="xadd" data-d="${k}"${d.x.length>=12?" disabled":""}>+ Exercise</button><button class="ghost" data-pa="dup" data-d="${k}"${k?"":" disabled"}>Move day up</button><button class="danger" data-pa="drm" data-d="${k}"${ed.days.length>1?"":" disabled"}>Remove day</button></div></fieldset>`).join("")}
+  <div class="pdb"><button class="ghost" data-pa="dadd"${ed.days.length>=7?" disabled":""}>+ Day</button></div>
+  ${pErr?`<p class="perr" role="alert">${esc(pErr)}</p>`:""}
+  <div class="pdb"><button class="main" data-pa="save">Save program</button><button class="ghost" data-pa="cancel">Cancel</button></div></div>`:"";
+ el.innerHTML=`<div class="pdh"><h2 id="progTitle">Programs</h2><button class="iconb" data-pa="close" aria-label="Close programs">✕</button></div>
+ <p class="hint">Save training blocks and switch between them. Each workout keeps a copy of what was planned, so editing a program never changes your history.</p>
+ <fieldset class="plist"><legend class="visually-hidden">Choose a program</legend>${list}</fieldset>
+ ${ed?"":`<ul class="pview">${view}</ul>
+ <div class="pdb">${sel.id!==activeProg?`<button class="main" data-pa="use">Use this program</button>`:""}<button class="ghost" data-pa="${sel.id==="default"?"copy":"edit"}">${sel.id==="default"?"Copy to edit":"Edit"}</button>${sel.id!=="default"?`<button class="ghost" data-pa="copy">Duplicate</button><button class="danger" data-pa="del">Delete</button>`:""}</div>
+ <div class="pnew"><span>New from a template:</span><button class="ghost" data-pnew="wl">Weightlifting meet prep</button><button class="ghost" data-pnew="ul">Upper / lower</button><button class="ghost" data-pnew="blank">Blank</button></div>`}${edit}`}
+const deep=o=>JSON.parse(JSON.stringify(o));
+function startEdit(doc,isNew){pEd=deep(doc);if(isNew){pEd.id="p"+Date.now();pEd.created=Date.now()}pErr="";renderProgDlg();const n=$("#pdName");if(n){n.focus();if(isNew)n.select()}}
+$("#progEdit").addEventListener("click",openProgs);
+$("#progDlg").addEventListener("cancel",e=>{if(pEd){e.preventDefault();pEd=null;renderProgDlg()}});
+$("#progDlg").addEventListener("change",e=>{const t=e.target;if(t.name==="psel"&&!pEd){pSel=t.value;renderProgDlg();const r=[...document.querySelectorAll('#progIn input[name="psel"]')].find(x=>x.value===pSel);if(r)r.focus()}});
+$("#progDlg").addEventListener("input",e=>{const t=e.target;if(!pEd)return;if(t.id==="pdName"){pEd.name=t.value;return}const k=+t.dataset.d;if(t.dataset.pf){pEd.days[k][t.dataset.pf]=t.value;return}if(t.dataset.px!=null){const r=pEd.days[k].x[+t.dataset.j],c=+t.dataset.px;r[c]=c===1?(+t.value||""):t.value;if(c===0){const w=t.closest(".pex").querySelector('[data-px="3"]');if(w)w.placeholder=isWL(t.value)?"70–80%":"lb"}}});
+$("#progDlg").addEventListener("click",e=>{const b=e.target.closest("[data-pa],[data-pnew]");if(!b)return;const a=b.dataset.pa,P=pDocs(),sel=P.find(x=>x.id===pSel)||P[0];
+ if(b.dataset.pnew){startEdit(PTPL[b.dataset.pnew],true);return}
+ if(a==="close"){closeProgs();return}
+ if(a==="copy"){const c=deep(sel);c.name=(sel.id==="default"?"My ":"")+sel.name.replace(/^My /,"")+(sel.id==="default"?"":" (copy)");startEdit(c,true);return}
+ if(a==="edit"){startEdit(sel,false);return}
+ if(a==="cancel"){pEd=null;renderProgDlg();return}
+ if(a==="use"){const busy=Object.values(drafts).some(x=>(x.prog||"default")===activeProg&&draftLogged(x));if(busy){say("Save or finish today's workout before switching programs.");return}
+  activeProg=sel.id;touched=false;applyProgram();enqueue(async()=>{try{await putK("p",{id:"_active",prog:activeProg})}catch(err){say("Couldn't save that switch. Try again.")}});say(`Now using ${progName()}.`);closeProgs();return}
+ if(a==="del"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}const doc=sel;progs=progs.filter(x=>x.id!==doc.id);if(activeProg===doc.id){activeProg="default";enqueue(()=>putK("p",{id:"_active",prog:"default"}))}pSel=activeProg;applyProgram();renderProgDlg();enqueue(async()=>{try{await dropK("p",doc);say(`${doc.name} deleted.`)}catch(err){say("Couldn't delete that. Try again.")}});return}
+ if(!pEd)return;const k=+b.dataset.d,j=+b.dataset.j;
+ if(a==="xadd"){pEd.days[k].x.push(["",3,"8–12","",""]);renderProgDlg();const ins=document.querySelectorAll(`[data-px="0"][data-d="${k}"]`);ins[ins.length-1].focus();return}
+ if(a==="xdel"){pEd.days[k].x.splice(j,1);if(!pEd.days[k].x.length)pEd.days[k].x.push(["",3,"8–12","",""]);renderProgDlg();return}
+ if(a==="xup"&&j>0){const x=pEd.days[k].x;[x[j-1],x[j]]=[x[j],x[j-1]];renderProgDlg();const bb=$(`#progIn [data-pa="xup"][data-d="${k}"][data-j="${j-1}"]`);if(bb&&!bb.disabled)bb.focus();return}
+ if(a==="dadd"){pEd.days.push({n:`Day ${pEd.days.length+1}`,f:"",x:[["",3,"8–12","",""]]});renderProgDlg();const ins=document.querySelectorAll('[data-pf="n"]');ins[ins.length-1].focus();return}
+ if(a==="drm"){pEd.days.splice(k,1);renderProgDlg();return}
+ if(a==="dup"&&k>0){const D=pEd.days;[D[k-1],D[k]]=[D[k],D[k-1]];renderProgDlg();return}
+ if(a==="save"){const doc=deep(pEd);doc.name=String(doc.name||"").trim().slice(0,60);doc.days=doc.days.map(d=>({n:String(d.n||"").trim().slice(0,40)||"Day",f:String(d.f||"").trim().slice(0,40),x:d.x.filter(r=>String(r[0]).trim())}));
+  pErr=!doc.name?"Give the program a name.":!doc.days.length||doc.days.some(d=>!d.x.length)?"Every day needs at least one exercise.":"";if(pErr){renderProgDlg();const pe=$("#progIn .perr");if(pe)pe.scrollIntoView({block:"center"});return}
+  doc.updated=Date.now();progs=[...progs.filter(x=>x.id!==doc.id),doc];pSel=doc.id;pEd=null;if(doc.id===activeProg)applyProgram();renderProgDlg();
+  enqueue(async()=>{try{await putK("p",doc);say(`${doc.name} saved.${doc.id===activeProg?"":" Tap Use this program to switch to it."}`)}catch(err){say("Couldn't save that program. Try again.")}});const u=$('#progIn [data-pa="use"]');if(u)u.focus();return}});
+
+function renderAll(){const pn=$("#progName");if(pn)pn.textContent=progName();const d=drafts[day];if(d&&!d.used)drafts[day]=build(day);renderHead();renderDays();renderLog();renderHist();renderProg();renderCoach()}
 
 async function putSession(s){sessions=[s,...sessions.filter(x=>x.id!==s.id)].sort(byDate);
 if(mode==="db"){await db.doc("data/users/"+uid+"/"+s.id).set(s)}else{pending=pending.filter(p=>p[1].id!==s.id);pending.push(["s",s]);saveLocal()}}
@@ -277,7 +352,7 @@ if(mode==="db"){await db.doc("data/users/"+uid+"/"+id).delete()}else{pending=pen
 async function putBw(b){bw=[...bw.filter(x=>x.date!==b.date),b].sort((a,c)=>a.date<c.date?-1:1);
 if(mode==="db"){await db.doc("data/users/"+uid+"/lists/bw/b"+b.date).set(b)}else{pending.push(["b",b]);saveLocal()}}
 const exOut=e=>{const oly=e.u==="kg"&&isOly(e.name),o={name:e.name,sets:e.sets.filter(s=>oly?(s.d||!!s.res):(s.d||String(s.r).trim()!=="")).map(s=>{const x={w:Number(s.w)||0,r:Number(s.r)||0};if(String(s.rpe||"").trim()!=="")x.rpe=Number(s.rpe);if(oly&&s.res)x.res=s.res;const m=madeOf(s);if(oly&&m<x.r){x.m=m;if(s.mt)x.mt=s.mt}return x})};if(e.u){o.u=e.u;const f=maxFor(e.name);if(f){o.ref=+f.m.kg;o.refName=f.m.name}}if(e.note&&String(e.note).trim())o.note=String(e.note).trim().slice(0,300);if(e.media&&e.media.length)o.media=e.media.map(m=>({ref:m.ref,type:m.type}));return o};
-function merged(d,list,extra){const base=curSess(),s=base?JSON.parse(JSON.stringify(base)):{id:"s"+Date.now(),t:Date.now(),date:wd,day,dayName:PROGRAM[day].n,ex:[],notes:""};
+function merged(d,list,extra){const base=curSess(),s=base?JSON.parse(JSON.stringify(base)):{id:"s"+Date.now(),t:Date.now(),date:wd,day,dayName:PROGRAM[day].n,prog:activeProg,progName:progName(),rx:PROGRAM[day].x.map(x=>[x[0],x[1],x[2],x[3]]),ex:[],notes:""};
 const map=Object.fromEntries((s.ex||[]).map(e=>[e.name,e]));list.forEach(e=>{map[e.name]=e});
 const order=d.ex.map(e=>e.name);s.ex=[...order.filter(n=>map[n]),...Object.keys(map).filter(n=>!order.includes(n))].map(n=>map[n]).filter(e=>e.sets.length);
 if(d.ready&&Object.keys(d.ready).length)s.ready=d.ready;s.boot=d.boot!==false;return Object.assign(s,extra||{})}
@@ -316,7 +391,7 @@ $("#pct").innerHTML=ws.map(([p,w])=>`<button type="button" data-lw="${w}" aria-p
 $("#pct").onclick=e=>{const b=e.target.closest("[data-lw]");if(!b)return;document.querySelectorAll("#pct button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderLoader(+b.dataset.lw)};renderLoader(sel0)}
 function renderRecentPRs(){const el=$("#rprs");if(!el)return;const m30=addD(today(),-30),out=[];sessions.filter(s=>s.date>=m30).forEach(s=>(s.ex||[]).forEach(e=>{if(isPR(e.name,s)){const o=isOly(e.name),sc=x=>o?(madeOf(x)>0?+x.w:-1):Number(x.w)>0?e1(x):+x.r,bs=e.sets.slice().sort((a,b)=>sc(b)-sc(a))[0];out.push({d:s.date,n:e.name,b:bs,u:e.u})}}));
 el.innerHTML=out.length?out.map(x=>`<li><span><span class="d">${esc(fmtS(x.d))}</span> <b>${esc(x.n)}</b></span><span>${esc(x.u==="kg"?fmtBest(x.b,x.u,x.n):fmtR(x.b))} <span class="pr">PR</span></span></li>`).join(""):'<li class="hint">No PRs in the last 30 days yet. Beat a past best and it shows up here.</li>'}
-function printProgram(){const days=[1,2,3,4,5,6];$("#printArea").innerHTML=`<h1>Lift log program</h1><p>Weekly plan · resets every Monday · RPE targets in brackets · printed ${esc(fmtD(today()))}</p>`+days.map(n=>{const P=PROGRAM[n],w=WARM[P.n]||[];return`<div class="day"><h2>Day ${n} · ${esc(P.n)}, ${esc(P.f)}</h2>${w.length?`<p><b>Warm-up:</b> ${w.map(esc).join(" · ")}</p>`:""}<table><thead><tr><th>Exercise</th><th>Sets × reps</th><th>Start</th><th>Notes</th></tr></thead><tbody>${P.x.map(([nm,st,r,wt,c])=>`<tr><td>${esc(nm)}</td><td>${st} × ${esc(r)} [RPE ${esc(rpeFor(nm,r))}]</td><td>${wt?wt+" lb":"BW"}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>`}).join("");
+function printProgram(){const days=dayNums();$("#printArea").innerHTML=`<h1>${esc(progName())}</h1><p>Weekly plan · resets every Monday · RPE targets in brackets · printed ${esc(fmtD(today()))}</p>`+days.map(n=>{const P=PROGRAM[n],w=WARM[P.n]||[];return`<div class="day"><h2>Day ${n} · ${esc(P.n)}, ${esc(P.f)}</h2>${w.length?`<p><b>Warm-up:</b> ${w.map(esc).join(" · ")}</p>`:""}<table><thead><tr><th>Exercise</th><th>Sets × reps</th><th>Start</th><th>Notes</th></tr></thead><tbody>${P.x.map(([nm,st,r,wt,c])=>`<tr><td>${esc(nm)}</td><td>${st} × ${esc(r)} [RPE ${esc(rpeFor(nm,r))}]</td><td>${wt?wt+" lb":"BW"}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>`}).join("");
 try{window.print()}catch(e){say("Printing isn't available here. Open the GitHub version in a browser to print.")}}
 
 
@@ -437,7 +512,7 @@ function renderAcct(){const el=$("#acctBox");if(!el)return;const A=window.LIFTLO
  else if(A)h=`<p>Not signed in. Workouts save in this browser only.</p><button class="main" id="acctIn" style="margin:6px 0 0">Sign in with Google or email</button>`;
  else h=`<p>Workouts save in this browser only.</p>`;el.innerHTML=h;
  const o=$("#acctOut");if(o)o.onclick=()=>A.signOut();const n=$("#acctIn");if(n)n.onclick=()=>A.signIn()}
-function backupData(){const items=[];sessions.forEach(v=>items.push({k:"s",v}));bw.forEach(v=>items.push({k:"b",v}));acts.forEach(v=>items.push({k:"a",v}));food.forEach(v=>items.push({k:"f",v}));maxes.forEach(v=>items.push({k:"m",v}));
+function backupData(){const items=[];sessions.forEach(v=>items.push({k:"s",v}));bw.forEach(v=>items.push({k:"b",v}));acts.forEach(v=>items.push({k:"a",v}));food.forEach(v=>items.push({k:"f",v}));maxes.forEach(v=>items.push({k:"m",v}));progs.forEach(v=>items.push({k:"p",v}));if(activeProg!=="default")items.push({k:"p",v:{id:"_active",prog:activeProg}});
  if(goals)items.push({k:"c",v:{id:"goals",text:goals}});if(coachR)items.push({k:"c",v:coachR});if(BWG)items.push({k:"c",v:{id:"settings",bwLo:BWG[0],bwHi:BWG[1]}});return{app:"liftlog",version:1,exported:today(),items}}
 $("#expBtn").addEventListener("click",async()=>{const data=JSON.stringify(backupData(),null,1),filename=`liftlog-backup-${today()}.json`;let ok=false;
  try{if(window.claude&&claude.use&&!claude.__shim){const dl=await claude.use("downloads");if(dl){await dl.save({filename,data});ok=true}}}catch(e){}
@@ -446,15 +521,15 @@ $("#expBtn").addEventListener("click",async()=>{const data=JSON.stringify(backup
 let pendingImport=null;
 $("#impIn").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let b=null;try{b=JSON.parse(await f.text())}catch(err){}
  if(!b||b.app!=="liftlog"||!Array.isArray(b.items)){$("#impState").textContent="That isn't a Lift log backup file.";return}
- const ok=b.items.filter(x=>x&&PATH[x.k]&&x.v&&typeof x.v==="object"&&(x.k!=="s"||x.v.id&&x.v.date)&&(x.k!=="b"&&x.k!=="f"||x.v.date)&&(x.k!=="a"||x.v.id)&&(x.k!=="m"&&x.k!=="c"||x.v.id));
+ const ok=b.items.filter(x=>x&&PATH[x.k]&&x.v&&typeof x.v==="object"&&(x.k!=="s"||x.v.id&&x.v.date)&&(x.k!=="b"&&x.k!=="f"||x.v.date)&&(x.k!=="a"||x.v.id)&&(x.k!=="m"&&x.k!=="c"&&x.k!=="p"||x.v.id));
  const n=k=>ok.filter(x=>x.k===k).length;pendingImport=ok;
  $("#impState").innerHTML=`<span>Found ${n("s")} workouts, ${n("b")} weigh-ins, ${n("a")} activities, ${n("f")} food days, ${n("m")} maxes and ${n("c")} coach items. Items with the same ID are replaced.</span> <button class="danger solid" id="impYes">Import</button> <button class="ghost" id="impNo">Cancel</button>`;$("#impYes").focus()});
 $("#impState").addEventListener("click",async e=>{if(e.target.id==="impNo"){pendingImport=null;$("#impState").textContent="Import cancelled.";return}
  if(e.target.id!=="impYes"||!pendingImport)return;const list=pendingImport;pendingImport=null;let done=0,bad=0;$("#impState").textContent=`Importing 0 of ${list.length}…`;
  for(const{k,v}of list){try{await enqueue(()=>putK(k,v));done++}catch(err){bad++}
-  if(k==="s")sessions=[v,...sessions.filter(x=>x.id!==v.id)].sort(byDate);else if(k==="b")bw=[...bw.filter(x=>x.date!==v.date),v];else if(k==="a")acts=[v,...acts.filter(x=>x.id!==v.id)].sort(byDate);else if(k==="f")food=[...food.filter(x=>x.date!==v.date),v].sort((a,c)=>a.date<c.date?-1:1);else if(k==="m")maxes=[...maxes.filter(x=>x.id!==v.id),v];else if(k==="c"){if(v.id==="goals")goals=v.text;if(v.id==="latest")coachR=v;if(v.id==="settings")BWG=[+v.bwLo,+v.bwHi]}
+  if(k==="s")sessions=[v,...sessions.filter(x=>x.id!==v.id)].sort(byDate);else if(k==="b")bw=[...bw.filter(x=>x.date!==v.date),v];else if(k==="a")acts=[v,...acts.filter(x=>x.id!==v.id)].sort(byDate);else if(k==="f")food=[...food.filter(x=>x.date!==v.date),v].sort((a,c)=>a.date<c.date?-1:1);else if(k==="m")maxes=[...maxes.filter(x=>x.id!==v.id),v];else if(k==="p"){if(v.id==="_active")activeProg=v.prog||"default";else progs=[...progs.filter(x=>x.id!==v.id),v]}else if(k==="c"){if(v.id==="goals")goals=v.text;if(v.id==="latest")coachR=v;if(v.id==="settings")BWG=[+v.bwLo,+v.bwHi]}
   if(done%5===0)$("#impState").textContent=`Importing ${done} of ${list.length}…`}
- $("#impState").textContent=`Imported ${done} item${done===1?"":"s"}${bad?`, ${bad} failed`:""}.`;if(!touched)day=startDay();renderAll()});
+ $("#impState").textContent=`Imported ${done} item${done===1?"":"s"}${bad?`, ${bad} failed`:""}.`;applyProgram(true);if(!touched)day=startDay();renderAll()});
 $("#gSave").addEventListener("click",()=>{const lo=Number($("#gLo").value),hi=Number($("#gHi").value);if(!(lo>60&&hi>=lo&&hi<400)){say("Enter a goal range in pounds, low then high, like 145 and 150.");return}BWG=[lo,hi];renderProg();renderCoach();enqueue(async()=>{try{await putK("c",{id:"settings",bwLo:lo,bwHi:hi});say(`Goal set: ${lo}–${hi} lb.`)}catch(e){say("Couldn't save your goal. Try again.")}})});
 addEventListener("liftlog-auth",()=>{ai.refresh();syncAI();renderAcct();mediaBk=undefined;renderLog()});
 
@@ -465,7 +540,7 @@ const ACTS=["Basketball","Sprints / track","Wrestling","Boxing","Weightlifting",
 const ACOL={"Basketball":"#d8352a","Sprints / track":"#2456c9","Wrestling":"#7a3fb8","Boxing":"#c27c0e","Weightlifting":"#1d7a46","Powerlifting / SBD":"#0f766e","Conditioning":"#be185d","Walk / hike":"#64748b","Rehab / mobility":"#0891b2","Other":"#94a3b8","Lifting (Log tab)":"#16171a"};
 const DEF_GOALS=typeof window.LIFTLOG_DEFAULT_GOALS==="string"?window.LIFTLOG_DEFAULT_GOALS:"Home upper-body program (PowerBlocks up to 50 lb, flat bench, pull-up bar, two stools for dips) 4–5 days a week while a moderate right ankle sprain heals (sprained Dec 8, in a walking boot, no leg drive on bench). Goals: get bigger and stronger up top, lean down to 145–150 lb without losing strength. Bigger picture: sports-first training (basketball first, plus track, wrestling and boxing) with 2–4 lifting sessions a week, weightlifting and powerlifting blocks for brute strength, and an 8–10 week prep before weightlifting meets (University and U25 Nationals).";
 let acts=[],food=[],coachR=null,goals=null,chat=[],askCtl=null,BWG=window.LIFTLOG_BW_GOAL===undefined?[145,150]:window.LIFTLOG_BW_GOAL;
-const PATH={m:v=>"lists/maxes/"+v.id,s:v=>v.id,b:v=>"lists/bw/b"+v.date,a:v=>"lists/act/"+v.id,f:v=>"lists/food/f"+v.date,c:v=>"lists/coach/"+v.id};
+const PATH={m:v=>"lists/maxes/"+v.id,s:v=>v.id,b:v=>"lists/bw/b"+v.date,a:v=>"lists/act/"+v.id,f:v=>"lists/food/f"+v.date,c:v=>"lists/coach/"+v.id,p:v=>"lists/programs/"+v.id};
 const docOf=(k,v)=>db.doc("data/users/"+uid+"/"+PATH[k](v));
 async function putK(k,v){if(mode==="db")await docOf(k,v).set(v);else{pending=pending.filter(p=>!(p[0]===k&&PATH[k](p[1])===PATH[k](v)));pending.push([k,v]);saveLocal()}}
 async function dropK(k,v){if(mode==="db")await docOf(k,v).delete();else{pending=pending.filter(p=>!(p[0]===k&&PATH[k](p[1])===PATH[k](v)));saveLocal()}}
@@ -529,7 +604,7 @@ const w=document.createElement("p");w.className="when";w.textContent=`From ${new
 
 function coachData(){const t=today(),S=cstats(),d21=addD(t,-20);
 const ss=sessions.filter(s=>s.date>=d21).slice(0,14).map(s=>({date:s.date,day:s.dayName,boot:s.boot!==false,readiness:rsOf(s)!=null?r1(rsOf(s)):undefined,sessionRPE:s.srpe,min:s.dur,notes:s.notes?String(s.notes).slice(0,160):undefined,ex:(s.ex||[]).map(e=>`${e.name}${e.u==="kg"?" (kg)":""}: ${e.sets.map(fmtR).join(", ")}`)}));
-return{today:t,weekday:pd(t).toLocaleDateString("en-US",{weekday:"long"}),goals:(goals||DEF_GOALS).slice(0,1500),summary:{liftsThisWeek:S.liftW,sportSessionsThisWeek:S.actW,load7d:S.acute,avgWeeklyLoad28d:S.chronic,acuteChronicRatio:S.acwr!=null?r1(S.acwr):"not enough history",readiness7d:S.r7!=null?r1(S.r7):null,readinessPrev2wk:S.rPrev!=null?r1(S.rPrev):null,bodyweight7dAvgLb:S.bwNow!=null?r1(S.bwNow):null,bodyweightTrendLbPerWeek:S.rate!=null?r1(S.rate):null,avgCalories7d:S.kcal?Math.round(S.kcal):null,avgProteinG7d:S.prot?Math.round(S.prot):null,foodDaysLogged7d:S.fDays,strength:S.str},
+return{today:t,weekday:pd(t).toLocaleDateString("en-US",{weekday:"long"}),activeProgram:{name:progName(),days:dayNums().map(n=>`Day ${n}: ${PROGRAM[n].n}${PROGRAM[n].f?` (${PROGRAM[n].f})`:""} · ${PROGRAM[n].x.map(x=>`${x[0]} ${x[1]}×${x[2]}${x[3]?` @ ${x[3]}`:""}`).join(", ")}`)},goals:(goals||DEF_GOALS).slice(0,1500),summary:{liftsThisWeek:S.liftW,sportSessionsThisWeek:S.actW,load7d:S.acute,avgWeeklyLoad28d:S.chronic,acuteChronicRatio:S.acwr!=null?r1(S.acwr):"not enough history",readiness7d:S.r7!=null?r1(S.r7):null,readinessPrev2wk:S.rPrev!=null?r1(S.rPrev):null,bodyweight7dAvgLb:S.bwNow!=null?r1(S.bwNow):null,bodyweightTrendLbPerWeek:S.rate!=null?r1(S.rate):null,avgCalories7d:S.kcal?Math.round(S.kcal):null,avgProteinG7d:S.prot?Math.round(S.prot):null,foodDaysLogged7d:S.fDays,strength:S.str},
 sessions:ss,sports:acts.filter(a=>a.date>=d21).slice(0,30).map(a=>({date:a.date,type:a.type,min:a.min,rpe:a.rpe,note:a.note})),food:food.filter(f=>f.date>=addD(t,-13)).map(f=>({date:f.date,kcal:f.kcal,p:f.p,c:f.c,f:f.f})),bodyweight:bw.filter(b=>b.date>=addD(t,-41)).map(b=>[b.date,b.lb]),muscleRecoveryPct:Object.fromEntries(recovery().map(r=>[r.label,r.pct])),weightliftingLast6Weeks:wlStats(42).map(o=>({lift:o.name,made:o.made,attempted:o.tried,rough:o.rough,heaviestMakeKg:o.top,missTags:o.miss,byIntensity:o.zones.filter(z=>z.t).map(z=>`${z.l}: ${z.m}/${z.t}`)})),barbellMaxesKg:maxes.map(m=>({lift:m.name,kg:m.kg,date:m.date}))}}
 const COACH_RULES="You are a sharp, practical strength and sports coach texting your athlete (a college lifter and basketball player). Use ONLY the data given. Weights are in lb, except lifts marked (kg) and the weightlifting stats, which are in kg. For snatch and clean & jerk, judge by made lifts and make rates by intensity, not estimated maxes. Be specific: name lifts, numbers and days. Keep each bullet to one short sentence, plain words, no hype. If data is thin (few days, no food or weigh-ins), say exactly what to log. Injuries: you don't diagnose; tell him to follow his doctor or PT, and to back off if pain goes past mild. Nutrition: no crash dieting; don't suggest losing more than about 1% of bodyweight a week or eating under about 1,900 kcal. Dumbbells max out at 50 lb, so progress past that with reps, tempo or pauses.";
 async function runReport(){if(!ai.ready)return;const btn=$("#aiGo"),el=$("#aiOut");btn.disabled=true;el.dataset.busy="1";el.textContent="";$("#aiState").textContent="Thinking… this takes up to a minute.";
@@ -592,7 +667,7 @@ $("#keyDel").addEventListener("click",()=>{ai.setKey("");syncAI();say("API key r
 hideAI("Connecting to Claude…");
 ai.init().then(syncAI,syncAI);
 
-function goLocal(m){if(mode==="db")return;mode="local";try{const c=JSON.parse(localStorage.getItem(LS)||"null");if(c){sessions=(c.sessions||[]).sort(byDate);bw=c.bw||[];acts=(c.acts||[]).sort(byDate);food=c.food||[];coachR=c.coachR||null;goals=c.goals||null;maxes=c.maxes||[];if(c.BWG!==undefined)BWG=c.BWG}}catch(e){}if(!touched)day=startDay();say(m);renderAll()}
+function goLocal(m){if(mode==="db")return;mode="local";try{const c=JSON.parse(localStorage.getItem(LS)||"null");if(c){sessions=(c.sessions||[]).sort(byDate);bw=c.bw||[];acts=(c.acts||[]).sort(byDate);food=c.food||[];coachR=c.coachR||null;goals=c.goals||null;maxes=c.maxes||[];progs=c.progs||[];if(c.activeProg)activeProg=c.activeProg;if(c.BWG!==undefined)BWG=c.BWG}}catch(e){}applyProgram(true);if(!touched)day=startDay();say(m);renderAll()}
 const slow=setTimeout(()=>{if(mode==="loading")goLocal("Couldn't reach your saved log, so for now workouts save on this device only.")},window.claude&&claude.__gate?864e5:12000);
 (async()=>{try{if(!window.claude||!claude.use)throw 0;const[d,u]=await Promise.all([claude.use("db"),claude.use("user")]);if(!d||!u)throw 0;uid=await u.id();if(!uid)throw 0;db=d;let a=false,b=false;
 const ready=()=>{if(a&&b&&mode!=="db"){clearTimeout(slow);const was=mode==="local";mode="db";say(was?"Reconnected. Your log is saved to your account.":"");const p=pending;pending=[];p.forEach(([k,v])=>docOf(k,v).set(v).catch(()=>say("Something saved offline didn't sync. Save it again.")));if(!touched)day=startDay()}renderAll()};
@@ -600,6 +675,7 @@ db.collection("data/users/"+uid).onSnapshot(s=>{sessions=s.docs.map(x=>x.data())
 db.collection("data/users/"+uid+"/lists/bw").onSnapshot(s=>{bw=s.docs.map(x=>x.data()).filter(x=>x&&x.date).sort((p,q)=>p.date<q.date?-1:1);b=true;ready()},()=>{b=true;ready()});
 db.collection("data/users/"+uid+"/lists/act").onSnapshot(s=>{acts=s.docs.map(x=>x.data()).filter(x=>x&&x.date).sort(byDate);if(mode==="db")renderCoach()},()=>{});
 db.collection("data/users/"+uid+"/lists/food").onSnapshot(s=>{food=s.docs.map(x=>x.data()).filter(x=>x&&x.date).sort((p,q)=>p.date<q.date?-1:1);if(mode==="db")renderCoach()},()=>{});
+db.collection("data/users/"+uid+"/lists/programs").onSnapshot(s=>{const all=s.docs.map(x=>x.data()).filter(x=>x&&x.id),a=all.find(x=>x.id==="_active");progs=all.filter(x=>x.id!=="_active"&&Array.isArray(x.days));activeProg=a&&a.prog||activeProg;applyProgram()},()=>{});
 db.collection("data/users/"+uid+"/lists/maxes").onSnapshot(s=>{maxes=s.docs.map(x=>x.data()).filter(x=>x&&x.id);if(mode==="db"){renderMaxes();renderCoach()}},()=>{});
 db.collection("data/users/"+uid+"/lists/coach").onSnapshot(s=>{s.docs.forEach(x=>{const v=x.data();if(!v)return;if(v.id==="latest")coachR=v;if(v.id==="goals")goals=v.text;if(v.id==="settings"&&+v.bwLo&&+v.bwHi)BWG=[+v.bwLo,+v.bwHi]});if(mode==="db")renderCoach()},()=>{})
 }catch(e){clearTimeout(slow);goLocal(window.LIFTLOG_LOCAL_MSG||"Workouts save on this device only here. Open the app from your Claude account to save them to your account.")}})();
