@@ -17,7 +17,7 @@ const pd=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m|
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const fmtD=s=>pd(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 const fmtS=s=>pd(s).toLocaleDateString(undefined,{month:"short",day:"numeric"});
-const fmtSet=s=>(Number(s.w)>0?s.w+"×":"BW×")+(s.r||0)+(s.m!=null&&String(s.m).trim()!==""&&+s.m<+s.r?(+s.m===0?" ✗":` (${+s.m}/${+s.r})`):"");
+const fmtSet=s=>{const r=+s.r||0,m=madeOf(s);return(Number(s.w)>0?s.w+"×":"BW×")+(s.r||0)+(m<r?(m===0?" ✗":` (${m}/${r})`):s.res==="rough"?" (rough)":"")};
 const fmtR=s=>fmtSet(s)+(s.rpe?` @${s.rpe}`:"");
 const fmtBest=(x,u,n)=>u==="kg"&&isOly(n)?`${+x.w} kg × ${madeOf(x)}`:fmtSet(x)+(u==="kg"?" kg":"");
 const e1=s=>Number(s.w)*(1+Number(s.r)/30);
@@ -28,10 +28,10 @@ const vol=sets=>sets.reduce((a,x)=>a+Number(x.w||0)*Number(x.r||0),0);
 const WLRX=/\b(snatch|clean|jerk)\b/i,PULLRX=/\b(pull|deadlift|rdl)\b/i,KG=2.20462;
 const isOly=n=>WLRX.test(n)&&!PULLRX.test(n),isWL=n=>WLRX.test(n);
 const lbF=e=>e&&e.u==="kg"?KG:1,volE=e=>vol(e.sets||[])*lbF(e);
-const madeOf=s=>s.m==null||String(s.m).trim()===""?(+s.r||0):Math.max(0,Math.min(+s.m||0,+s.r||0));
-const MISS=[["fwd","Forward"],["back","Behind"],["press","Press-out"],["slow","Slow turnover"],["catch","Unstable catch"],["pull","Early arm bend / bad pull"],["jerk","Missed the jerk"],["other","Other"]];
+const madeOf=s=>{const r=+s.r||0,m=s.m==null||String(s.m).trim()===""?null:Math.max(0,Math.min(+s.m||0,r));return s.res==="miss"?(m==null?0:m):(m==null?r:m)};
+const MISS=[["fwd","Forward"],["back","Behind"],["press","Press-out"],["slow","Slow turnover"],["catch","Unstable catch"],["pull","Early arm bend / bad pull"],["cleanmiss","Missed the clean"],["jerk","Missed the jerk"],["other","Other"]];
 function maxFor(name){if(typeof maxes==="undefined"||!maxes.length)return null;const nrm=x=>String(x).toLowerCase().replace(/\band\b/g,"&").replace(/\bc\s*&\s*j\b/,"clean & jerk").replace(/\s+/g," ").trim(),n=nrm(name);
- const ex=maxes.find(m=>nrm(m.name)===n);if(ex)return{m:ex,base:false};
+ const pull=PULLRX.test(n),ex=!pull&&maxes.find(m=>nrm(m.name)===n);if(ex)return{m:ex,base:false};
  const ids=/clean ?& ?jerk/.test(n)?["m_clean_jerk"]:/snatch/.test(n)?["m_snatch"]:/jerk/.test(n)?["m_jerk","m_clean_jerk"]:/clean/.test(n)?["m_clean","m_clean_jerk"]:[];
  for(const id of ids){const m=maxes.find(x=>x.id===id);if(m)return{m,base:true}}return null}
 const pctOf=(name,kg)=>{const f=maxFor(name);return f&&+kg>0&&+f.m.kg>0?Math.round(+kg/+f.m.kg*100):null};
@@ -55,12 +55,13 @@ function lastOf(name){const c=curSess();return histOf(name,c&&c.id).find(h=>h.da
 function isPR(name,s){const e=(s.ex||[]).find(x=>x.name===name);if(!e||!e.sets.length)return false;const bwm=isBW(e.sets),oly=isOly(name);
 const prev=sessions.filter(o=>o.id!==s.id&&(o.date<s.date||(o.date===s.date&&(o.t||0)<(s.t||0)))).map(o=>(o.ex||[]).find(x=>x.name===name)).filter(x=>x&&x.sets.length&&isBW(x.sets)===bwm);
 return prev.length>0&&best(e.sets,oly)>Math.max(...prev.map(p=>best(p.sets,oly)))+0.01}
+const isDBx=e=>/\b(db|dumbbells?)\b/i.test(e.name)||!!(e.tgt&&PROGRAM[day]&&PROGRAM[day].x.some(x=>x[0]===e.name))&&!/barbell|bb\b/i.test(e.name);
 function nextStep(e,L){if(!L)return"First time logged. Pick a weight you can do for the target reps with 1–2 left in the tank.";
 const top=parseInt(String(e.tgt?e.tgt.r:"").split(/[–-]/).pop()),w=Math.max(...L.sets.map(x=>+x.w||0));
 if(!top)return`Beat last time: ${L.sets.reduce((a,x)=>a+(+x.r||0),0)} total reps. Go for more.`;
 const hit=L.sets.every(x=>Number(x.r)>=top);
-if(hit&&w>=50)return"You hit the top of the range at 50 lb last time. Make it harder: 1.5 reps or a 4-second lowering.";
-if(hit&&w>0)return`You hit the top of the range last time. Go up to ${Math.min(50,w+5)} lb.`;
+const dbx=isDBx(e);if(hit&&w>=50&&dbx)return"You hit the top of the range at 50 lb last time. Make it harder: 1.5 reps or a 4-second lowering.";
+if(hit&&w>0)return`You hit the top of the range last time. Go up to ${dbx?Math.min(50,w+5):w+5} lb.`;
 if(hit)return"You hit the target last time. Add reps or slow down the lowering.";
 return"Beat last time: add one rep to at least one set at the same weight."}
 function rpeFor(name,r){if(String(r)==="max")return"9–10";if(/dead bug|hollow/i.test(name))return"7";if(/fly|raise|curl|crusher|extension/i.test(name))return"8–9";return"7–8"}
@@ -81,7 +82,7 @@ const bootF=(b,n)=>b&&/bench|incline|close-grip|fly/i.test(n)?.95:1;
 function setE1(s,b,n,tr){const w=+s.w||0,r=+s.r||0;if(!w||!r)return 0;const rp=+s.rpe||tr;return w*(1+(r+Math.max(0,10-rp))/30)/bootF(b,n)}
 function baseE1(n,tr){const c=curSess();let m=0;histOf(n,c&&c.id).filter(h=>h.date<=wd).slice(0,3).forEach(h=>h.sets.forEach(s=>{m=Math.max(m,setE1(s,h.s.boot!==false,n,tr))}));return m}
 const r25=x=>Math.round(x/INC)*INC;
-function suggest(e,d){const t=e.tgt,trp=rpeT(e),rir=10-trp,rg=range(t),boot=d.boot!==false,f=rf(d);
+function suggest(e,d){const t=e.tgt,trp=rpeT(e),rir=10-trp,rg=range(t),boot=d.boot!==false,f=rf(d),dbx=isDBx(e),CAP=dbx?50:999,INC=dbx?2.5:5;
 const logged=s=>s.d||String(s.r??"").trim()!=="",done=e.sets.filter(s=>logged(s)&&+s.r>0),last=done[done.length-1],k=e.sets.findIndex(s=>!logged(s)),L=lastOf(e.name);
 const bwx=t?!t.w:!e.sets.some(s=>+s.w>0),tag=`RPE ${rpeFor(e.name,t?t.r:"")}`;
 if(k<0){const easy=last&&+last.rpe&&+last.rpe<trp-1;return{k,txt:easy?"All sets done and the last one felt easy. Add a set with + Set if you want more.":"All sets done. Tap Save."}}
@@ -104,7 +105,7 @@ let head="";if(pw){const dw=pick.w-pw;head=dw>0?`⬆ ${dw} lb heavier than last 
 if(lw){const dw=pick.w-lw,dr=pick.r-(+last.r);head=dw>0?`⬆ Go up ${dw} lb`:dw<0?`⬇ Drop ${-dw} lb to keep your reps`:dr>0?`⬆ Same weight, ${dr} more rep${dr>1?"s":""}`:dr<0?`⬇ Same weight, ${-dr} fewer rep${dr<-1?"s":""} (you're getting tired)`:`= Repeat it`}
 const capTxt=pick.over?` You're above the ${lo}–${hi} range at the ${CAP} lb cap, so keep adding reps. Or slow the lowering to 4 s to bring it back into ${lo}–${hi}.`:"";
 return{k,w:pick.w,r:pick.r,txt:`${why}${head?`<br><b class="dir">${head}:</b> `:""}Set ${k+1}: <b>${pick.w} × ${pick.r}</b> @ ${tag}.${capTxt}`}}
-function adapt(i){const d=draftFor(day),e=d.ex[i],el=$(`#adv${i}`);if(!e||!el)return;const s=e.u==="kg"?suggestWL(e):suggest(e,d);el.innerHTML=s.txt;document.querySelectorAll(`#ex${i} .row.nx`).forEach(r=>r.classList.remove("nx"));if(s.k>=0){const nr=$(`#r${i}_${s.k}`);if(nr)nr.classList.add("nx")}
+function adapt(i){const d=draftFor(day),e=d.ex[i],el=$(`#adv${i}`);if(!e||!el)return;const s=e.u==="kg"?suggestWL(e,i):suggest(e,d);el.innerHTML=s.txt;document.querySelectorAll(`#ex${i} .row.nx`).forEach(r=>r.classList.remove("nx"));if(s.k>=0){const nr=$(`#r${i}_${s.k}`);if(nr)nr.classList.add("nx")}
 if(s.k>=0){const row=$(`#r${i}_${s.k}`);if(!row)return;const set=e.sets[s.k];
 if(s.w!=null&&!set.man){set.w=s.w;row.querySelector('[data-k="w"]').value=s.w}
 if(s.r!=null)row.querySelector('[data-k="r"]').placeholder=s.r}if(e.u==="kg"){wlPcts(i);wlLoader(i)}}
@@ -117,39 +118,62 @@ return`<div class="ex" id="ex${i}" data-pc="${i%5+1}"><div class="exh"><h3>${esc
 <div class="exhist" id="hx${i}"${openHist[e.name]?"":" hidden"}>${histHtml(e.name,8)}</div></div>`}
 
 let plOpen={};
+const isOlyE=e=>!!e&&e.u==="kg"&&isOly(e.name);
+const RES=[["clean","Clean make"],["rough","Rough make"],["miss","Miss"]];
+const repsOf=(s,t)=>+s.r||+(t&&String(t.r).split(/[–-]/)[0])||1;
+function wlCounts(e){let tried=0,made=0,rough=0;e.sets.forEach(x=>{if(!x.res)return;const r=+x.r||0;tried+=r;made+=madeOf(x);if(x.res==="rough")rough+=r});return{tried,made,rough}}
 function cardWL(e,i){const L=lastOf(e.name),t=e.tgt,oly=isOly(e.name),c=curSess(),pr=c&&isPR(e.name,c)&&(c.ex||[]).some(x=>x.name===e.name),f=maxFor(e.name);
  const tg=t?`${t.s} × ${esc(t.r)}${t.pct?` @ ${esc(t.pct)}`:""}`:"Added";
  const mx=f?`${f.base?esc(f.m.name)+" max":"Max"} ${esc(f.m.kg)} kg`:"No max yet";
- const tried=e.sets.reduce((a,x)=>a+(String(x.r).trim()!==""?+x.r||0:0),0),made=e.sets.reduce((a,x)=>a+(String(x.r).trim()!==""?madeOf(x):0),0);
- return`<div class="ex wl" id="ex${i}" data-pc="${i%5+1}"><div class="exh"><h3>${esc(e.name)}${pr?'<span class="pr">PR</span>':""}</h3><span class="tgt">${tg} · ${mx}${oly?` <b class="mkc" aria-live="polite">${tried?`· ${made}/${tried} made`:""}</b>`:""}</span></div>${t&&t.c?`<p class="cue">${esc(t.c)}</p>`:""}${toolsHtml(e,i,draftFor(day).ex.length)}<p class="adv" id="adv${i}"></p>
+ const C=wlCounts(e);
+ return`<div class="ex wl" id="ex${i}" data-pc="${i%5+1}"><div class="exh"><h3>${esc(e.name)}${pr?'<span class="pr">PR</span>':""}</h3><span class="tgt">${tg} · ${mx}${oly?` <b class="mkc" aria-live="polite">${C.tried?`· ${C.made}/${C.tried} made`:""}</b>`:""}</span></div>${t&&t.c?`<p class="cue">${esc(t.c)}</p>`:""}${toolsHtml(e,i,draftFor(day).ex.length)}<p class="adv" id="adv${i}"></p>
  ${plOpen[i]?`<div class="loader inl" id="pl${i}"></div>`:""}
- <div class="lbl"><span>Set</span><span>Last</span><span>kg</span><span>Reps</span><span>${oly?"Made":"RPE"}</span><span></span></div>${e.sets.map((s,j)=>{const pc=pctOf(e.name,s.w),miss=oly&&String(s.r).trim()!==""&&madeOf(s)<+s.r;
- return`<div class="row${s.d?" done":""}" id="r${i}_${j}"><span class="n">${j+1}<small class="pc" id="pc${i}_${j}">${pc!=null?pc+"%":""}</small></span><span class="pv">${L&&L.sets[j]?esc(fmtSet(L.sets[j])):"–"}</span><input type="number" inputmode="decimal" step="any" data-e="${i}" data-s="${j}" data-k="w" value="${esc(s.w)}" placeholder="kg" aria-label="${esc(e.name)} set ${j+1} weight in kilograms"><input type="number" inputmode="numeric" data-e="${i}" data-s="${j}" data-k="r" value="${esc(s.r)}" placeholder="${esc(t?String(t.r).split(/[–-]/)[0]:(L&&L.sets[j]?L.sets[j].r:""))}" aria-label="${esc(e.name)} set ${j+1} reps">${oly?`<input class="mk" type="number" inputmode="numeric" min="0" step="1" data-e="${i}" data-s="${j}" data-k="m" value="${esc(s.m??"")}" placeholder="${esc(s.r||"all")}" aria-label="${esc(e.name)} set ${j+1} reps made. Leave empty if all were made.">`:`<input class="rp" type="number" inputmode="decimal" step="0.5" min="5" max="10" data-e="${i}" data-s="${j}" data-k="rpe" value="${esc(s.rpe||"")}" placeholder="8" aria-label="${esc(e.name)} set ${j+1} RPE">`}<button class="chk" data-e="${i}" data-s="${j}" data-a="chk" aria-pressed="${!!s.d}" aria-label="Mark set ${j+1} done">${s.d?"✓":""}</button></div>
- ${oly?`<div class="missrow" id="ms${i}_${j}"${miss?"":" hidden"}><label for="mt${i}_${j}">Miss on set ${j+1}:</label><select id="mt${i}_${j}" data-e="${i}" data-s="${j}" data-mt="1"><option value="">Pick what happened</option>${MISS.map(([v,l])=>`<option value="${v}"${s.mt===v?" selected":""}>${l}</option>`).join("")}</select></div>`:""}`}).join("")}
+ <div class="lbl${oly?" o":""}"><span>Set</span><span>Last</span><span>kg</span><span>Reps</span>${oly?"":"<span>RPE</span>"}<span></span></div>${e.sets.map((s,j)=>{const pc=pctOf(e.name,s.w),R=repsOf(s,t);
+ const row=`<div class="row${oly?" o":""}${s.d?" done":""}" id="r${i}_${j}"><span class="n">${j+1}<small class="pc" id="pc${i}_${j}">${pc!=null?pc+"%":""}</small></span><span class="pv">${L&&L.sets[j]?esc(fmtSet(L.sets[j])):"–"}</span><input type="number" inputmode="decimal" step="any" data-e="${i}" data-s="${j}" data-k="w" value="${esc(s.w)}" placeholder="kg" aria-label="${esc(e.name)} set ${j+1} weight in kilograms"><input type="number" inputmode="numeric" data-e="${i}" data-s="${j}" data-k="r" value="${esc(s.r)}" placeholder="${esc(t?String(t.r).split(/[–-]/)[0]:(L&&L.sets[j]?L.sets[j].r:""))}" aria-label="${esc(e.name)} set ${j+1} reps">${oly?"":`<input class="rp" type="number" inputmode="decimal" step="0.5" min="5" max="10" data-e="${i}" data-s="${j}" data-k="rpe" value="${esc(s.rpe||"")}" placeholder="8" aria-label="${esc(e.name)} set ${j+1} RPE">`}<button class="chk" data-e="${i}" data-s="${j}" data-a="chk" aria-pressed="${!!s.d}" aria-label="${oly?`Set ${j+1}: clean make`:`Mark set ${j+1} done`}">${s.d?"✓":""}</button></div>`;
+ if(!oly)return row;
+ return row+`<div class="outrow" role="group" aria-label="${esc(e.name)} set ${j+1} result">${RES.map(([v,l])=>`<button type="button" class="res ${v}" id="res${i}_${j}_${v}" data-e="${i}" data-s="${j}" data-a="res" data-v="${v}" aria-pressed="${s.res===v}">${l}</button>`).join("")}${s.res==="miss"?`${R>1?`<label class="visually-hidden" for="mm${i}_${j}">Reps made on set ${j+1}</label><select id="mm${i}_${j}" data-e="${i}" data-s="${j}" data-mm="1">${Array.from({length:R},(_,q)=>`<option value="${q}"${madeOf(s)===q?" selected":""}>${q} of ${R} made</option>`).join("")}</select>`:""}<label class="visually-hidden" for="mt${i}_${j}">What happened on set ${j+1}</label><select id="mt${i}_${j}" data-e="${i}" data-s="${j}" data-mt="1"><option value="">What happened?</option>${MISS.map(([v,l])=>`<option value="${v}"${s.mt===v?" selected":""}>${l}</option>`).join("")}</select>`:""}</div>`}).join("")}
  <div class="exf"><button class="ghost" data-e="${i}" data-a="add">+ Set</button><button class="ghost" data-e="${i}" data-a="rm">− Set</button><button class="ghost" data-e="${i}" data-a="hist" aria-expanded="${!!openHist[e.name]}">Past workouts</button><button class="ghost" data-e="${i}" data-a="del">Remove</button><button class="save${e.saved?" ok":""}" data-e="${i}" data-a="save">${e.saved?"Saved ✓":"Save"}</button></div>${mediaHtml(e.media,e.name)}${swapHtml(e,i)}${noteHtml(e,i)}
  <div class="exhist" id="hx${i}"${openHist[e.name]?"":" hidden"}>${histHtml(e.name,8)}</div></div>`}
-function suggestWL(e){const sets=e.sets,oly=isOly(e.name),k=sets.findIndex(s=>!(s.d||String(s.r??"").trim()!=="")),prev=k>0?sets[k-1]:(k<0?sets[sets.length-1]:null);
- if(k<0){const tried=sets.reduce((a,x)=>a+(+x.r||0),0),made=sets.reduce((a,x)=>a+madeOf(x),0);return{k,txt:oly&&tried?`All sets done: ${made} of ${tried} made (${Math.round(made/tried*100)}%). Tap Save.`:"All sets done. Tap Save."}}
- let txt,w=null;
- if(prev&&+prev.w>0){w=String(sets[k].w??"").trim()===""?+prev.w:null;const p=pctOf(e.name,prev.w);
-  if(oly){const r=+prev.r||0,made=madeOf(prev);
-   if(made<r)txt=`Missed at ${esc(prev.w)} kg${prev.mt?` (${esc((MISS.find(x=>x[0]===prev.mt)||["",""])[1].toLowerCase())})`:""}. Repeat it once. If it misses again, drop 2–3 kg and rebuild. Don't chase it.`;
-   else if(p!=null&&p>=90)txt=`Made ${esc(prev.w)} kg, ${p}% of your max. That's heavy: stay here or call it.`;
-   else txt=`Made ${esc(prev.w)} kg${p!=null?` (${p}%)`:""}. Go up 1–3 kg if it was fast and in position, otherwise repeat it.`}
-  else txt=`Keep pulls fast and in position${p!=null?`. Last set was ${p}% of the lift's max`:""}.`}
- else txt=oly?"Build up from light singles or doubles. Log reps made; tag any miss so patterns show up.":"Pulls: roughly 90–110% of the lift's max for sets of 3.";
- const f=maxFor(e.name);if(!f)txt+=' <span class="meta">Add a max under Progress → Maxes to see percentages.</span>';
- return{k,txt,w}}
+/* Recommendations, not rules: they follow the plan and only offer a change. */
+function suggestWL(e,i){const sets=e.sets,oly=isOly(e.name),d=draftFor(day),low=rf(d)<1;
+ const doneOf=s=>oly?!!s.d:(s.d||String(s.r??"").trim()!==""),k=sets.findIndex(s=>!doneOf(s));
+ if(k<0){const C=wlCounts(e);return{k,txt:oly&&C.tried?`All sets done: ${C.made} of ${C.tried} made${C.rough?`, ${C.rough} rough`:""}. Tap Save.`:"All sets done. Tap Save."}}
+ const prev=k>0?sets[k-1]:null,nxt=sets[k],plan=+nxt.w||0;let txt,rec=null,fill=null;
+ if(oly&&prev&&+prev.w>0){const pw=+prev.w,p=pctOf(e.name,pw);
+  if(prev.res==="miss"){let n=0;for(let q=k-1;q>=0&&sets[q].d&&sets[q].res==="miss"&&+sets[q].w===pw;q--)n++;
+   if(n>=2){rec=Math.max(20,Math.round(pw*.95));txt=`${n} misses in a row at ${pw} kg. Consider dropping to about ${rec} kg, switching to a lighter variation, or calling this lift for today.`}
+   else{rec=pw;txt=`Missed at ${pw} kg${prev.mt?` (${esc((MISS.find(x=>x[0]===prev.mt)||["",""])[1].toLowerCase())})`:""}. If it looked fixable, consider one more try at ${pw} kg. Don't chase it.`}
+   txt+=" Stop the lift if anything hurts."}
+  else if(prev.res==="rough"){rec=pw;txt=`Rough make at ${pw} kg${p!=null?` (${p}%)`:""}. Consider repeating this weight before going up.`}
+  else{txt=plan?`Clean make at ${pw} kg. Continue as planned: ${plan} kg next.`:`Clean make at ${pw} kg${p!=null?` (${p}%)`:""}. If it was fast and in position, a small jump of 1–3 kg is reasonable; otherwise repeat it.`;if(!plan)fill=pw}}
+ else if(!oly&&prev&&+prev.w>0){const p=pctOf(e.name,prev.w);txt=`Keep pulls fast and in position${p!=null?`. Last set was ${p}% of the lift's max`:""}.`;if(!plan)fill=+prev.w}
+ else txt=oly?"Warm up first, then log your working sets. After each set, tap Clean make, Rough make or Miss so it counts.":"Pulls: roughly 90–110% of the lift's max for sets of 3.";
+ let btn="";if(rec!=null&&plan&&rec<plan)btn=`<br><span class="meta">Planned ${plan} kg · suggested ${rec} kg</span> <button class="ghost usew" data-e="${i}" data-s="${k}" data-a="usew" data-w="${rec}">Use ${rec} kg</button>`;
+ else if(rec!=null&&!plan)fill=rec;
+ if(low&&oly)txt+=" Readiness is lower today, so the lighter end of the plan is fine.";
+ if(!maxFor(e.name))txt+=' <span class="meta">Add a max under Progress → Maxes to see percentages.</span>';
+ return{k,txt:txt+btn,w:fill}}
 function wlPcts(i){const e=draftFor(day).ex[i];if(!e||e.u!=="kg")return;e.sets.forEach((s,j)=>{const el=$(`#pc${i}_${j}`);if(el){const p=pctOf(e.name,s.w);el.textContent=p!=null?p+"%":""}})}
 function wlLoader(i){const el=$(`#pl${i}`);if(!el)return;const e=draftFor(day).ex[i];const k=e.sets.findIndex(s=>!s.d);const s=e.sets[k<0?e.sets.length-1:k];const w=+(s&&s.w)||0;
  el.innerHTML=w>0?loaderHtml(w,"kg",`Set ${(k<0?e.sets.length-1:k)+1}`):'<p class="hint">Enter a weight for the next set to see the plates.</p>'}
-function wlStats(days){const since=addD(today(),-(days||42)),by={};sessions.filter(s=>s.date>=since).forEach(s=>(s.ex||[]).forEach(e=>{if(!isOly(e.name))return;const o=by[e.name]||(by[e.name]={name:e.name,tried:0,made:0,top:0,miss:{},heavyTried:0,heavyMade:0,last:s.date});
- e.sets.forEach(x=>{const r=+x.r||0,m=madeOf(x);o.tried+=r;o.made+=m;if(m>0)o.top=Math.max(o.top,+x.w||0);if(m<r&&x.mt)o.miss[x.mt]=(o.miss[x.mt]||0)+(r-m);const p=pctOf(e.name,x.w);if(p!=null&&p>=85){o.heavyTried+=r;o.heavyMade+=m}});if(s.date>o.last)o.last=s.date}));
+const ZONES=[[0,70,"Under 70%"],[70,80,"70–79%"],[80,90,"80–89%"],[90,95,"90–94%"],[95,1e9,"95%+"]];
+function wlStats(days){const since=addD(today(),-(days||42)),by={};sessions.filter(s=>s.date>=since).forEach(s=>(s.ex||[]).forEach(e=>{if(!isOly(e.name))return;
+ const o=by[e.name]||(by[e.name]={name:e.name,tried:0,made:0,rough:0,top:0,miss:{},zones:ZONES.map(z=>({l:z[2],lo:z[0],hi:z[1],t:0,m:0})),noRef:0,last:s.date});
+ const cur=maxFor(e.name),ref=+e.ref||(cur?+cur.m.kg:0);
+ e.sets.forEach(x=>{const r=+x.r||0,m=madeOf(x);o.tried+=r;o.made+=m;if(x.res==="rough")o.rough+=r;if(m>0)o.top=Math.max(o.top,+x.w||0);if(m<r&&x.mt)o.miss[x.mt]=(o.miss[x.mt]||0)+(r-m);
+  if(ref>0&&+x.w>0){const p=+x.w/ref*100,z=o.zones.find(z=>p>=z.lo&&p<z.hi);z.t+=r;z.m+=m}else o.noRef+=r});if(s.date>o.last)o.last=s.date}));
  return Object.values(by).sort((a,b)=>b.tried-a.tried)}
 function renderWLPanel(){const el=$("#wlBody");if(!el)return;const S=wlStats(42);
- el.innerHTML=S.length?S.map(o=>{const r=o.tried?Math.round(o.made/o.tried*100):0,f=maxFor(o.name),p=f&&o.top?Math.round(o.top/f.m.kg*100):null,ms=Object.entries(o.miss).sort((a,b)=>b[1]-a[1]);
-  return`<div class="wlr"><div class="wlh"><b>${esc(o.name)}</b><span><b>${r}%</b> made · ${o.made}/${o.tried}</span></div><div class="mb" role="img" aria-label="${esc(o.name)} make rate ${r} percent"><i style="width:${r}%;background:${r>=85?"var(--ok)":r>=70?"var(--gold)":"var(--redt)"}"></i></div>
-  <small>Heaviest make ${o.top?`${o.top} kg${p!=null?` (${p}%)`:""}`:"–"}${o.heavyTried?` · at 85%+: ${o.heavyMade}/${o.heavyTried}`:""}${ms.length?` · most misses: ${ms.slice(0,2).map(([k,n])=>`${esc((MISS.find(x=>x[0]===k)||["",k])[1].toLowerCase())} (${n})`).join(", ")}`:""}</small></div>`}).join(""):'<p class="hint">Log a snatch or clean &amp; jerk with made reps and your make rates show up here. Use "+ Weightlifting block" on the Log tab.</p>'}
+ el.innerHTML=S.length?S.map(o=>{const f=maxFor(o.name),p=f&&o.top?Math.round(o.top/f.m.kg*100):null,ms=Object.entries(o.miss).sort((a,b)=>b[1]-a[1]),cj=/jerk/i.test(o.name)&&(o.miss.cleanmiss||o.miss.jerk);
+  return`<div class="wlr"><div class="wlh"><b>${esc(o.name)}</b><span><b>${o.made}/${o.tried}</b> made${o.rough?` · ${o.rough} rough`:""}</span></div>
+  <ul class="zones">${o.zones.filter(z=>z.t).map(z=>{const r=Math.round(z.m/z.t*100);return`<li><span>${z.l}</span><span class="mb" role="img" aria-label="${esc(o.name)} at ${z.l}: ${z.m} of ${z.t} made"><i style="width:${r}%"></i></span><span>${z.m}/${z.t}</span></li>`}).join("")}</ul>
+  <small>Heaviest make ${o.top?`${o.top} kg${p!=null?` (${p}% of today's max)`:""}`:"–"}${cj?` · misses on the clean ${o.miss.cleanmiss||0}, on the jerk ${o.miss.jerk||0}`:""}${ms.length?` · most common miss: ${ms.slice(0,2).map(([k2,n])=>`${esc((MISS.find(x=>x[0]===k2)||["",k2])[1].toLowerCase())} (${n})`).join(", ")}`:""}${o.noRef?` · ${o.noRef} reps had no max to compare`:""}</small></div>`}).join(""):'<p class="hint">Log a snatch or clean &amp; jerk and tap Clean make, Rough make or Miss after each set. Make rates by intensity show up here.</p>'}
+function wlPendingSay(d,only){for(let q=0;q<d.ex.length;q++){if(only!=null&&q!==+only)continue;const e=d.ex[q];if(!isOlyE(e))continue;const j=e.sets.findIndex(s=>String(s.r??"").trim()!==""&&!s.res);
+ if(j>=0){say(`Pick Clean make, Rough make or Miss for ${e.name} set ${j+1} so it counts.`);const b=$(`#res${q}_${j}_clean`);if(b)b.focus();return true}}return false}
+function setRes(i,j,v){const d=draftFor(day),ex=d.ex[i],st=ex.sets[j];use(d);
+ if(st.res===v||v==null){delete st.res;delete st.m;delete st.mt;st.d=false}
+ else{st.res=v;st.d=true;if(!String(st.r??"").trim())st.r=String(repsOf(st,ex.tgt));if(v==="miss"){const R=+st.r||1;if(st.m==null||String(st.m).trim()===""||+st.m>=R)st.m=R>1?R-1:0}else{delete st.m;delete st.mt}}
+ ex.saved=false;saveDrafts();renderLog();if(ex.sets.every(x=>x.d))saveEx(i)}
 function histHtml(name,n){const h=histOf(name).slice(0,n);if(!h.length)return'<p class="hint">No saved workouts for this exercise yet.</p>';
 return`<ul class="hl">${h.map(x=>`<li><span><span class="d">${esc(fmtD(x.date))}</span> ${isPR(name,x.s)?'<span class="pr">PR</span>':""}</span><span>${x.sets.map(s=>esc(fmtR(s))).join(", ")}${x.rpe?` · RPE ${esc(x.rpe)}`:""}</span></li>`).join("")}</ul>`}
 function renderLog(){const d=draftFor(day);$("#wDate").value=wd;$("#backNote").textContent=wd!==today()?`Logging a past day: ${fmtD(wd)}`:"";
@@ -252,12 +276,12 @@ async function dropSession(id){sessions=sessions.filter(x=>x.id!==id);
 if(mode==="db"){await db.doc("data/users/"+uid+"/"+id).delete()}else{pending=pending.filter(p=>p[1].id!==id);saveLocal()}}
 async function putBw(b){bw=[...bw.filter(x=>x.date!==b.date),b].sort((a,c)=>a.date<c.date?-1:1);
 if(mode==="db"){await db.doc("data/users/"+uid+"/lists/bw/b"+b.date).set(b)}else{pending.push(["b",b]);saveLocal()}}
-const exOut=e=>{const o={name:e.name,sets:e.sets.filter(s=>s.d||String(s.r).trim()!=="").map(s=>{const x={w:Number(s.w)||0,r:Number(s.r)||0};if(String(s.rpe||"").trim()!=="")x.rpe=Number(s.rpe);if(s.m!=null&&String(s.m).trim()!==""){x.m=Math.max(0,Math.min(Number(s.m)||0,x.r));if(x.m<x.r&&s.mt)x.mt=s.mt}return x})};if(e.u)o.u=e.u;if(e.note&&String(e.note).trim())o.note=String(e.note).trim().slice(0,300);if(e.media&&e.media.length)o.media=e.media.map(m=>({ref:m.ref,type:m.type}));return o};
+const exOut=e=>{const oly=e.u==="kg"&&isOly(e.name),o={name:e.name,sets:e.sets.filter(s=>oly?(s.d||!!s.res):(s.d||String(s.r).trim()!=="")).map(s=>{const x={w:Number(s.w)||0,r:Number(s.r)||0};if(String(s.rpe||"").trim()!=="")x.rpe=Number(s.rpe);if(oly&&s.res)x.res=s.res;const m=madeOf(s);if(oly&&m<x.r){x.m=m;if(s.mt)x.mt=s.mt}return x})};if(e.u){o.u=e.u;const f=maxFor(e.name);if(f){o.ref=+f.m.kg;o.refName=f.m.name}}if(e.note&&String(e.note).trim())o.note=String(e.note).trim().slice(0,300);if(e.media&&e.media.length)o.media=e.media.map(m=>({ref:m.ref,type:m.type}));return o};
 function merged(d,list,extra){const base=curSess(),s=base?JSON.parse(JSON.stringify(base)):{id:"s"+Date.now(),t:Date.now(),date:wd,day,dayName:PROGRAM[day].n,ex:[],notes:""};
 const map=Object.fromEntries((s.ex||[]).map(e=>[e.name,e]));list.forEach(e=>{map[e.name]=e});
 const order=d.ex.map(e=>e.name);s.ex=[...order.filter(n=>map[n]),...Object.keys(map).filter(n=>!order.includes(n))].map(n=>map[n]).filter(e=>e.sets.length);
 if(d.ready&&Object.keys(d.ready).length)s.ready=d.ready;s.boot=d.boot!==false;return Object.assign(s,extra||{})}
-function saveEx(i){const d=draftFor(day),e=d.ex[i],o=exOut(e);if(!o.sets.length){say(`Enter reps for at least one set of ${e.name} first.`);return}
+function saveEx(i){if(wlPendingSay(draftFor(day),i))return;const d=draftFor(day),e=d.ex[i],o=exOut(e);if(!o.sets.length){say(`Enter reps for at least one set of ${e.name} first.`);return}
 const s=merged(d,[o]);return enqueue(async()=>{try{await putSession(s);e.saved=true;saveDrafts();say(`${e.name} saved to ${fmtD(wd)}.`);const b=document.querySelector(`#ex${i} .save`);if(b){b.textContent="Saved ✓";b.classList.add("ok")}renderHead();renderHist();renderProg();
 const h=$(`#ex${i} h3`);if(h&&isPR(e.name,s)&&!h.querySelector(".pr"))h.insertAdjacentHTML("beforeend",'<span class="pr">PR</span>')}catch(err){say(`Couldn't save ${e.name}. Check your connection and tap Save again.`)}})}
 
@@ -279,7 +303,7 @@ return`<div class="swaps"><p>${al.length?"Swap for today only:":"No preset swaps
 function noteHtml(e,i){return noteOpen[i]?`<div class="exnote"><textarea data-note="${i}" aria-label="Note for ${esc(e.name)}" placeholder="e.g. left shoulder tight, slow the last 2 reps" maxlength="300">${esc(e.note||"")}</textarea></div>`:""}
 function doSwap(i,name){const d=draftFor(day),e=d.ex[i];name=String(name||"").trim().slice(0,60);if(!name||!e)return;
 if(e.sets.some(s=>s.d||String(s.r).trim()!=="")){say(`${e.name} already has logged sets. Save it, then add ${name} as a new exercise below.`);return}
-const from=e.from||e.name;e.from=from===name?undefined:from;e.name=name;e.saved=false;if(isWL(name))e.u="kg";else delete e.u;
+const from=e.from||e.name;e.from=from===name?undefined:from;e.name=name;e.saved=false;if(isWL(name))e.u="kg";else delete e.u;if(isOly(name)&&d.boot!==false)setTimeout(()=>say(`Swapped in ${name}. Heads up: you're marked as in the walking boot today, so check with your doctor or PT before Olympic lifts.`),0);
 if(e.tgt){e.tgt=Object.assign({},e.tgt);if(BWRX.test(name))e.tgt.w=0;else if(!e.tgt.w)e.tgt.w=30;e.tgt.c=e.from?`Swapped in for ${e.from} today.`:(PROGRAM[day].x.find(x=>x[0]===name)||[])[4]||""}
 e.sets.forEach(s=>{s.w="";s.man=false});swapOpen[i]=false;use(d);saveDrafts();renderLog();say(e.from?`Swapped ${e.from} for ${name}.`:`Back to ${name}.`)}
 function renderMaxes(){if(!$("#maxBody"))return;document.querySelectorAll("#maxP [data-u]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===unit));$("#mxU").textContent=unit;
@@ -460,7 +484,7 @@ const B=bw.slice().sort((p,q)=>p.date<q.date?-1:1);const pts=B.filter(b=>b.date>
 if(pts.length>=3&&pts[pts.length-1].x-pts[0].x>=6){const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let n=0,dd=0;pts.forEach(p=>{n+=(p.x-mx)*(p.y-my);dd+=(p.x-mx)**2});if(dd)rate=n/dd*7}
 const bwLast=B.length?+B[B.length-1].lb:null,b7=B.filter(b=>b.date>=d7).map(b=>+b.lb),bwNow=b7.length?avg(b7):bwLast;
 const f7=food.filter(f=>f.date>=d7),kcal=avg(f7.map(f=>+f.kcal).filter(x=>x>0)),prot=avg(f7.map(f=>+f.p).filter(x=>x>0));
-const str=exNames().filter(n=>histOf(n).some(h=>!isBW(h.sets))).slice(0,6).map(n=>{const h=histOf(n);const bi=(a,b)=>{let m=0;h.filter(x=>x.date>=a&&x.date<=b).forEach(x=>x.sets.forEach(s=>{if(+s.w>0)m=Math.max(m,setE1(s,x.s.boot!==false,n,8))}));return m};
+const str=exNames().filter(n=>!isWL(n)&&histOf(n).some(h=>!isBW(h.sets))).slice(0,6).map(n=>{const h=histOf(n);const bi=(a,b)=>{let m=0;h.filter(x=>x.date>=a&&x.date<=b).forEach(x=>x.sets.forEach(s=>{if(+s.w>0)m=Math.max(m,setE1(s,x.s.boot!==false,n,8))}));return m};
 const now=bi(addD(t,-13),t),before=bi(addD(t,-41),addD(t,-14));return{n,now:Math.round(now),before:Math.round(before),pct:now&&before?(now/before-1)*100:null}});
 const mins={};sessions.filter(s=>s.date>=ws).forEach(s=>{mins["Lifting (Log tab)"]=(mins["Lifting (Log tab)"]||0)+(Number(s.dur)||60)});acts.filter(a=>a.date>=ws).forEach(a=>{const k=ACOL[a.type]?a.type:"Other";mins[k]=(mins[k]||0)+(+a.min||0)});
 return{t,liftW:sessions.filter(s=>s.date>=ws).length,lift7:sessions.filter(s=>s.date>=d7).length,actW:acts.filter(a=>a.date>=ws).length,acute:Math.round(acute),chronic:Math.round(chronic),acwr,span,r7,rPrev,rate,bwNow,bwLast,kcal,prot,fDays:f7.length,str,mins}}
@@ -504,10 +528,10 @@ if(r.food){const h3=document.createElement("h3");h3.textContent="Food";const p=d
 const w=document.createElement("p");w.className="when";w.textContent=`From ${new Date(coachR.t).toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. AI coaching, not medical advice.`;el.append(w)}
 
 function coachData(){const t=today(),S=cstats(),d21=addD(t,-20);
-const ss=sessions.filter(s=>s.date>=d21).slice(0,14).map(s=>({date:s.date,day:s.dayName,boot:s.boot!==false,readiness:rsOf(s)!=null?r1(rsOf(s)):undefined,sessionRPE:s.srpe,min:s.dur,notes:s.notes?String(s.notes).slice(0,160):undefined,ex:(s.ex||[]).map(e=>`${e.name}: ${e.sets.map(fmtR).join(", ")}`)}));
+const ss=sessions.filter(s=>s.date>=d21).slice(0,14).map(s=>({date:s.date,day:s.dayName,boot:s.boot!==false,readiness:rsOf(s)!=null?r1(rsOf(s)):undefined,sessionRPE:s.srpe,min:s.dur,notes:s.notes?String(s.notes).slice(0,160):undefined,ex:(s.ex||[]).map(e=>`${e.name}${e.u==="kg"?" (kg)":""}: ${e.sets.map(fmtR).join(", ")}`)}));
 return{today:t,weekday:pd(t).toLocaleDateString("en-US",{weekday:"long"}),goals:(goals||DEF_GOALS).slice(0,1500),summary:{liftsThisWeek:S.liftW,sportSessionsThisWeek:S.actW,load7d:S.acute,avgWeeklyLoad28d:S.chronic,acuteChronicRatio:S.acwr!=null?r1(S.acwr):"not enough history",readiness7d:S.r7!=null?r1(S.r7):null,readinessPrev2wk:S.rPrev!=null?r1(S.rPrev):null,bodyweight7dAvgLb:S.bwNow!=null?r1(S.bwNow):null,bodyweightTrendLbPerWeek:S.rate!=null?r1(S.rate):null,avgCalories7d:S.kcal?Math.round(S.kcal):null,avgProteinG7d:S.prot?Math.round(S.prot):null,foodDaysLogged7d:S.fDays,strength:S.str},
-sessions:ss,sports:acts.filter(a=>a.date>=d21).slice(0,30).map(a=>({date:a.date,type:a.type,min:a.min,rpe:a.rpe,note:a.note})),food:food.filter(f=>f.date>=addD(t,-13)).map(f=>({date:f.date,kcal:f.kcal,p:f.p,c:f.c,f:f.f})),bodyweight:bw.filter(b=>b.date>=addD(t,-41)).map(b=>[b.date,b.lb]),muscleRecoveryPct:Object.fromEntries(recovery().map(r=>[r.label,r.pct])),weightliftingLast6Weeks:wlStats(42).map(o=>({lift:o.name,made:o.made,attempted:o.tried,heaviestMakeKg:o.top,missTags:o.miss,at85plus:`${o.heavyMade}/${o.heavyTried}`})),barbellMaxesKg:maxes.map(m=>({lift:m.name,kg:m.kg,date:m.date}))}}
-const COACH_RULES="You are a sharp, practical strength and sports coach texting your athlete (a college lifter and basketball player). Use ONLY the data given. Weights in lb. Be specific: name lifts, numbers and days. Keep each bullet to one short sentence, plain words, no hype. If data is thin (few days, no food or weigh-ins), say exactly what to log. Injuries: you don't diagnose; tell him to follow his doctor or PT, and to back off if pain goes past mild. Nutrition: no crash dieting; don't suggest losing more than about 1% of bodyweight a week or eating under about 1,900 kcal. Dumbbells max out at 50 lb, so progress past that with reps, tempo or pauses.";
+sessions:ss,sports:acts.filter(a=>a.date>=d21).slice(0,30).map(a=>({date:a.date,type:a.type,min:a.min,rpe:a.rpe,note:a.note})),food:food.filter(f=>f.date>=addD(t,-13)).map(f=>({date:f.date,kcal:f.kcal,p:f.p,c:f.c,f:f.f})),bodyweight:bw.filter(b=>b.date>=addD(t,-41)).map(b=>[b.date,b.lb]),muscleRecoveryPct:Object.fromEntries(recovery().map(r=>[r.label,r.pct])),weightliftingLast6Weeks:wlStats(42).map(o=>({lift:o.name,made:o.made,attempted:o.tried,rough:o.rough,heaviestMakeKg:o.top,missTags:o.miss,byIntensity:o.zones.filter(z=>z.t).map(z=>`${z.l}: ${z.m}/${z.t}`)})),barbellMaxesKg:maxes.map(m=>({lift:m.name,kg:m.kg,date:m.date}))}}
+const COACH_RULES="You are a sharp, practical strength and sports coach texting your athlete (a college lifter and basketball player). Use ONLY the data given. Weights are in lb, except lifts marked (kg) and the weightlifting stats, which are in kg. For snatch and clean & jerk, judge by made lifts and make rates by intensity, not estimated maxes. Be specific: name lifts, numbers and days. Keep each bullet to one short sentence, plain words, no hype. If data is thin (few days, no food or weigh-ins), say exactly what to log. Injuries: you don't diagnose; tell him to follow his doctor or PT, and to back off if pain goes past mild. Nutrition: no crash dieting; don't suggest losing more than about 1% of bodyweight a week or eating under about 1,900 kcal. Dumbbells max out at 50 lb, so progress past that with reps, tempo or pauses.";
 async function runReport(){if(!ai.ready)return;const btn=$("#aiGo"),el=$("#aiOut");btn.disabled=true;el.dataset.busy="1";el.textContent="";$("#aiState").textContent="Thinking… this takes up to a minute.";
 const prompt=`${COACH_RULES}\n\nWrite his check-in. Reply with ONLY a JSON object like:\n{"status":"on_track"|"watch"|"adjust","headline":"one sentence overall verdict","wins":["2-3 things going well"],"watch":["1-3 things to watch"],"plan":["3-5 concrete actions for the next 7 days"],"food":"one or two sentences on eating, or what to log"}\n\nDATA:\n${JSON.stringify(coachData())}`;
 try{const r=await ai.json(prompt);if(!r||typeof r!=="object"||!r.headline)throw{code:"invalid_json"};
@@ -589,11 +613,11 @@ $("#gateSkip").addEventListener("click",()=>{const d=draftFor(day);d.readyDone=t
 $("#rbarEdit").addEventListener("click",()=>{const d=draftFor(day);d.readyDone=false;saveDrafts();renderLog()});
 $("#exList").addEventListener("input",e=>{const t=e.target;if(!t.dataset.k||t.tagName==="SELECT")return;const d=draftFor(day),ex=d.ex[t.dataset.e];const st=ex.sets[t.dataset.s];st[t.dataset.k]=t.value;if(t.dataset.k==="w")st.man=true;ex.saved=false;use(d);saveDrafts();if(t.dataset.k!=="w"){clearTimeout(adT);const ii=+t.dataset.e,jj=+t.dataset.s;adT=setTimeout(()=>logSet(ii,jj),900)}const b=document.querySelector(`#ex${t.dataset.e} .save`);if(b){b.textContent="Save";b.classList.remove("ok")}});
 function logSet(i,j){const d=draftFor(day),ex=d.ex[i];if(!ex)return;const s=ex.sets[j];
-if(s&&String(s.r).trim()!==""&&(String(s.rpe||"").trim()!==""||ex.u==="kg"&&isOly(ex.name))&&!s.d){s.d=true;const row=$(`#r${i}_${j}`);if(row){const c=row.querySelector(".chk");row.classList.add("done");c.textContent="✓";c.setAttribute("aria-pressed","true")}saveDrafts();if(ex.sets.every(x=>x.d))saveEx(i)}adapt(i)}
+if(s&&String(s.r).trim()!==""&&(isOlyE(ex)?!!s.res:String(s.rpe||"").trim()!=="")&&!s.d){s.d=true;const row=$(`#r${i}_${j}`);if(row){const c=row.querySelector(".chk");row.classList.add("done");c.textContent="✓";c.setAttribute("aria-pressed","true")}saveDrafts();if(ex.sets.every(x=>x.d))saveEx(i)}adapt(i)}
 let adT=null;
-$("#exList").addEventListener("change",e=>{const t=e.target;if(!t.dataset.mt)return;const ex=draftFor(day).ex[t.dataset.e];if(!ex)return;ex.sets[t.dataset.s].mt=t.value;ex.saved=false;saveDrafts();adapt(+t.dataset.e)});
+$("#exList").addEventListener("change",e=>{const t=e.target;if(!t.dataset.mt&&!t.dataset.mm)return;const ex=draftFor(day).ex[t.dataset.e];if(!ex)return;const st=ex.sets[t.dataset.s];if(t.dataset.mt)st.mt=t.value;else st.m=+t.value;ex.saved=false;saveDrafts();adapt(+t.dataset.e);const C=wlCounts(ex),h=$(`#ex${t.dataset.e} .mkc`);if(h)h.textContent=C.tried?`· ${C.made}/${C.tried} made`:""});
 $("#exList").addEventListener("input",e=>{const t=e.target,k=t.dataset.k;if(!t.dataset.e||(k!=="w"&&k!=="m"&&k!=="r"))return;const i=+t.dataset.e,j=+t.dataset.s,ex=draftFor(day).ex[i];if(!ex||ex.u!=="kg")return;
- if(k==="w"){wlPcts(i);wlLoader(i)}const st=ex.sets[j],mr=$(`#ms${i}_${j}`);if(mr)mr.hidden=!(String(st.r).trim()!==""&&madeOf(st)<+st.r);if(k==="m"){clearTimeout(adT);adT=setTimeout(()=>{adapt(i);const h=$(`#ex${i} .mkc`);if(h){const tr=ex.sets.reduce((a,x)=>a+(String(x.r).trim()!==""?+x.r||0:0),0),md=ex.sets.reduce((a,x)=>a+(String(x.r).trim()!==""?madeOf(x):0),0);h.textContent=tr?`· ${md}/${tr} made`:""}},400)}});
+ if(k==="w"){wlPcts(i);wlLoader(i)}});
 $("#exList").addEventListener("change",e=>{const t=e.target,k=t.dataset.k;if(k!=="r"&&k!=="rpe"&&k!=="m")return;clearTimeout(adT);logSet(+t.dataset.e,+t.dataset.s)});
 $("#exList").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const i=b.dataset.e,d=draftFor(day),ex=d.ex[i],a=b.dataset.a;
 if(a==="hist"){openHist[ex.name]=!openHist[ex.name];const h=$(`#hx${i}`);h.innerHTML=histHtml(ex.name,8);h.hidden=!openHist[ex.name];b.setAttribute("aria-expanded",!!openHist[ex.name]);return}
@@ -602,6 +626,9 @@ if(a==="swap"){swapOpen[i]=!swapOpen[i];renderLog();if(swapOpen[i]){const x=$(`#
 if(a==="note"){noteOpen[i]=!noteOpen[i];renderLog();if(noteOpen[i]){const x=$(`[data-note="${i}"]`);if(x)x.focus()}return}
 if(a==="swapto"){doSwap(+i,b.dataset.n);return}
 if(a==="media"){pickMedia(+i);return}
+if(a==="res"){const j=+b.dataset.s,v=b.dataset.v;setRes(+i,j,v);const nb=$(`#res${i}_${j}_${v}`);if(nb)nb.focus();return}
+if(a==="usew"){const k=+b.dataset.s;ex.sets[k].w=b.dataset.w;ex.sets[k].man=true;ex.saved=false;use(d);saveDrafts();renderLog();const x=$(`#r${i}_${k} [data-k="w"]`);if(x)x.focus();say(`Set ${k+1} changed to ${b.dataset.w} kg.`);return}
+if(a==="chk"&&isOlyE(ex)){const j=+b.dataset.s;setRes(+i,j,ex.sets[j].d?null:"clean");const nb=$(`#r${i}_${j} .chk`);if(nb)nb.focus();return}
 if(a==="plates"){plOpen[i]=!plOpen[i];renderLog();const pb=$(`#ex${i} [data-a="plates"]`);if(pb)pb.focus();return}
 if(a==="swapown"){doSwap(+i,$(`#swapIn${i}`).value);return}
 if(a==="up"||a==="dn"){const j=+i+(a==="up"?-1:1);if(j<0||j>=d.ex.length)return;[d.ex[i],d.ex[j]]=[d.ex[j],d.ex[i]];swapOpen={};noteOpen={};use(d);saveDrafts();renderLog();const nb=$(`#ex${j} [data-a="${a}"]`);(nb&&!nb.disabled?nb:$(`#ex${j} [data-a="swap"]`)).focus();return}
@@ -628,15 +655,20 @@ if(ed){const m=maxes.find(x=>x.id===ed.dataset.mxedit);if(m){$("#mxName").value=
 if(dl){const tr=dl.closest("tr"),m=maxes.find(x=>x.id===dl.dataset.mxdel);if(m)tr.innerHTML=`<td colspan="3"><span class="hint">Delete your ${esc(m.name)} max?</span> <button class="danger solid" data-mxyes="${esc(m.id)}">Delete</button> <button class="ghost" data-mxno>Keep it</button></td>`;const yb=tr.querySelector("[data-mxyes]");if(yb)yb.focus();return}
 if(no){renderMaxes();return}
 if(y){const m=maxes.find(x=>x.id===y.dataset.mxyes);if(!m)return;maxes=maxes.filter(x=>x!==m);renderMaxes();enqueue(async()=>{try{await dropK("m",m);say(`${m.name} max deleted.`)}catch(err){say("Couldn't delete that. Try again.")}})}});
-$("#addExBtn").addEventListener("click",()=>{const n=$("#newEx").value.trim();if(!n)return;const d=draftFor(day);d.ex.push(Object.assign({name:n.slice(0,60),tgt:null,rpe:"",saved:false,sets:[{w:"",r:"",d:false},{w:"",r:"",d:false},{w:"",r:"",d:false}]},isWL(n)?{u:"kg"}:{}));use(d);$("#newEx").value="";saveDrafts();renderLog()});
+$("#addExBtn").addEventListener("click",()=>{const n=$("#newEx").value.trim();if(!n)return;const d=draftFor(day);d.ex.push(Object.assign({name:n.slice(0,60),tgt:null,rpe:"",saved:false,sets:[{w:"",r:"",d:false},{w:"",r:"",d:false},{w:"",r:"",d:false}]},isWL(n)?{u:"kg"}:{}));use(d);$("#newEx").value="";saveDrafts();renderLog();if(isOly(n)&&d.boot!==false)say(`Added ${n.slice(0,60)}. Heads up: you're marked as in the walking boot today. Catches and footwork load the ankle, so check with your doctor or PT before doing these.`)});
 $("#newEx").addEventListener("keydown",e=>{if(e.key==="Enter")$("#addExBtn").click()});
-$("#wlBlock").addEventListener("click",()=>{const d=draftFor(day);if(d.boot!==false){say("You're marked as in the walking boot today, so I didn't add the weightlifting block. Once your ankle's cleared, tap Redo check, untick the boot, and add it.");return}
- const B=[["Snatch",5,"2","70–80%",[.70,.73,.75,.78,.80],"Build through doubles. Speed under the bar beats load; leave a miss alone instead of chasing it."],["Clean & Jerk",5,"1","70–85%",[.70,.75,.78,.82,.85],"One clean + one jerk. Log it as made only if both went up, and tag which part missed."],["Snatch pull",3,"3","90–100%",[.90,.95,1],"Fast, over the bar, full extension. Percent of your snatch."]];
- let n=0;B.forEach(([name,sN,r,pct,ps,c])=>{if(d.ex.some(x=>x.name===name))return;const f=maxFor(name),base=f?+f.m.kg:0;d.ex.push({name,u:"kg",tgt:{s:sN,r,pct,c},rpe:"",saved:false,sets:Array.from({length:sN},(_,k)=>({w:base?Math.round(base*ps[k]):"",r:"",d:false}))});n++});
- use(d);saveDrafts();renderLog();say(n?`Added ${n} weightlifting exercise${n>1?"s":""}. Weights start from your maxes; change any of them.`:"The weightlifting block is already in today's workout.")});
+const WLT={tech:["Technique session",[["Snatch",6,"2","60–70%",[.6,.62,.65,.67,.7,.7],"Positions and speed. Leave anything that isn't crisp."],["Clean & Jerk",5,"1","60–72%",[.6,.64,.67,.7,.72],"Smooth turnover, fast feet into the jerk."]]],
+ str:["Strength session",[["Snatch",5,"2","70–80%",[.70,.73,.75,.78,.80],"Build through doubles. Speed under the bar beats load."],["Clean & Jerk",5,"1","70–85%",[.70,.75,.78,.82,.85],"One clean + one jerk. If one part misses, mark it a miss and tag which part."],["Snatch pull",3,"3","90–100%",[.90,.95,1],"Fast, over the bar, full extension. Percent of your snatch."]]],
+ heavy:["Heavy singles",[["Snatch",6,"1","75–88%",[.75,.8,.83,.85,.87,.88],"Plan your top single before you start. Stop building when speed drops."],["Clean & Jerk",6,"1","75–88%",[.75,.8,.83,.85,.87,.88],"Same idea: plan the top, stop when it slows down."],["Clean pull",3,"2","95–105%",[.95,1,1.05],"Percent of your clean."]]],
+ comp:["Competition sim",[["Snatch",3,"1","~88/93/97%",[.88,.93,.97],"Three attempts like a meet. Your opener should be a make on a bad day. Press-outs count as misses here."],["Clean & Jerk",3,"1","~88/93/97%",[.88,.93,.97],"Three attempts. Openers are makes on a bad day; press-outs count as misses."]]]};
+$("#wlPick").addEventListener("click",e=>{const b=e.target.closest("[data-tpl]");if(!b)return;const d=draftFor(day),T=WLT[b.dataset.tpl];
+ if(d.boot!==false){say("You're marked as in the walking boot today, so I didn't add a weightlifting session. Once your ankle's cleared, tap Redo check, untick the boot, and add it.");return}
+ if($("#wlRepl").checked)d.ex=d.ex.filter(x=>x.saved||x.sets.some(st=>st.d||String(st.r??"").trim()!==""||st.res));
+ let n=0;T[1].forEach(([name,sN,r,pct,ps,c])=>{if(d.ex.some(x=>x.name===name))return;const f=maxFor(name),base=f?+f.m.kg:0;d.ex.push({name,u:"kg",tgt:{s:sN,r,pct,c},rpe:"",saved:false,sets:Array.from({length:sN},(_,k)=>({w:base?Math.round(base*ps[k]):"",r:"",d:false}))});n++});
+ use(d);d.wlTpl=b.dataset.tpl;$("#wlPick").open=false;saveDrafts();renderLog();say(n?`${T[0]} added: ${n} lift${n>1?"s":""}. Weights start from your maxes; change any of them.`:"Those lifts are already in today's workout.")});
 $("#notes").addEventListener("input",e=>{const d=draftFor(day);d.notes=e.target.value;use(d);saveDrafts()});
 $("#srpe").addEventListener("change",e=>{const d=draftFor(day);d.srpe=e.target.value;use(d);saveDrafts()});
-$("#finish").addEventListener("click",()=>{const d=draftFor(day),list=d.ex.map(exOut).filter(e=>e.sets.length);
+$("#finish").addEventListener("click",()=>{if(wlPendingSay(draftFor(day)))return;const d=draftFor(day),list=d.ex.map(exOut).filter(e=>e.sets.length);
 if(!list.length&&!curSess()){say("Log reps for at least one set first.");return}
 const extra={notes:(d.notes||"").slice(0,2000)};if(d.srpe)extra.srpe=Number(d.srpe);if(d.start&&wd===today())extra.dur=Math.max(1,Math.round((Date.now()-d.start)/60000));
 const s=merged(d,list,extra),btn=$("#finish");btn.disabled=true;
