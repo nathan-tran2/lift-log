@@ -159,6 +159,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <p class="mline" id="mLine" hidden></p>
 <div id="exList"></div>
 <div class="addex"><input id="newEx" placeholder="Add an exercise, e.g. DB floor press" aria-label="New exercise name"><button class="ghost" id="addExBtn">Add</button></div>
+<button class="ghost wlbtn" id="wlBlock">+ Weightlifting block <small>snatch, clean &amp; jerk, pulls · logged in kg</small></button>
 <label for="notes" class="nl">Notes: ankle, energy, anything worth remembering</label>
 <textarea id="notes"></textarea>
 <div class="fin"><label for="srpe" class="nl">How hard was the whole session?</label><select id="srpe"><option value="">Session RPE</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
@@ -226,6 +227,7 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 <section id="prog" class="wrap" hidden><p class="visually-hidden" id="chartLive" aria-live="polite"></p>
 <div class="stats"><div class="stat"><div class="num" id="sWeek">0</div><small>workouts this week</small></div><div class="stat"><div class="num" id="sSets">0</div><small>sets this week</small></div><div class="stat"><div class="num" id="sPR">0</div><small>PRs, last 30 days</small></div><div class="stat"><div class="num" id="sLife">0</div><small>lb lifted, all time</small></div><div class="stat"><div class="num" id="sStreak">0</div><small>week streak (3+ lifts)</small></div></div>
 <div class="panel"><div class="ph"><h2>Training heatmap</h2></div><p class="hint">Last 16 weeks. Brighter means more pounds moved plus sport minutes. Tap a day, or focus the chart and use the arrow keys.</p><div class="hm" id="hm"></div></div>
+<div class="panel" id="wlP"><h2>Weightlifting</h2><p class="hint">Make rates for the last 6 weeks. PRs on these lifts count your heaviest made rep, not an estimated max.</p><div id="wlBody"></div></div>
 <div class="panel"><h2>Recent PRs</h2><p class="hint">New bests in the last 30 days.</p><ul class="hl" id="rprs"></ul></div>
 <div class="panel" id="maxP"><div class="ph"><h2>Maxes</h2><div class="seg" role="group" aria-label="Units for maxes"><button data-u="kg">kg</button><button data-u="lb">lb</button></div></div><p class="hint">Barbell 1-rep maxes for the platform and SBD blocks. The coach reads these too.</p>
 <table class="prs"><thead><tr><th>Lift</th><th>Max</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="maxBody"></tbody></table>
@@ -462,6 +464,23 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 @media (forced-colors:active){.stat .num{color:CanvasText;background:none}}
 .netpill{display:inline-block;margin:-6px 0 12px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--ink);font-size:14px}
 .netpill[hidden]{display:none}
+
+/* weightlifting mode */
+.ex.wl .row{grid-template-columns:30px minmax(0,.8fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) 44px}
+.ex.wl .row .n{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+.ex.wl .row .n small{font:600 11px var(--font);color:var(--blue);letter-spacing:-.01em;min-height:12px}
+.ex.wl .tgt b{color:var(--ink)}
+.row input.mk{background:color-mix(in srgb,var(--ok) 9%,var(--card2))}
+.missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 16px 10px 52px;font-size:14px;color:var(--mute)}
+.missrow[hidden]{display:none}
+.missrow select{min-height:40px;border:1px solid color-mix(in srgb,var(--redt) 55%,var(--line));border-radius:12px;background:var(--card2);color:var(--ink);padding:0 10px;font-size:15px}
+.loader.inl{margin:4px 16px 12px}
+.wlbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:56px;padding:10px 16px;margin:0 0 14px;text-align:left;font-weight:600}
+.wlbtn small{font-weight:400;color:var(--mute);font-size:13px}
+.wlr{padding:10px 0;border-top:1px solid var(--line)}.wlr:first-child{border-top:0}
+.wlh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.wlh span{color:var(--mute);font-size:14px}.wlh span b{color:var(--ink);font-size:18px}
+.wlr .mb{height:8px;border-radius:4px;background:var(--card2);margin:6px 0 4px;overflow:hidden}.wlr .mb i{display:block;height:100%;border-radius:4px}
+.wlr small{color:var(--mute);font-size:13px}
 /* sliding tab indicator */
 .tabs{position:relative}
 #tabInd{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--card);box-shadow:inset 0 1px 0 var(--hi),0 2px 10px rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.3,1.25,.5,1),width .45s cubic-bezier(.3,1.25,.5,1);z-index:0}
@@ -518,9 +537,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612171847"></script>
-<script src="backend.js?v=202612171847"></script>
-<script src="claude-client.js?v=202612171847"></script>
-<script src="app.js?v=202612171847"></script>
+<script src="config.js?v=202612181608"></script>
+<script src="backend.js?v=202612181608"></script>
+<script src="claude-client.js?v=202612181608"></script>
+<script src="app.js?v=202612181608"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>
