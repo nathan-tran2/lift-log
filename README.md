@@ -40,7 +40,7 @@ Then open the site, sign in, and use **Help › Your data › Import a backup** 
 ## Privacy and limits
 
 - Every row and file is private to its owner through Row Level Security; the anon key in `config.js` can't read anyone else's data.
-- Photos and videos go to a private bucket and are shown through short-lived signed links. 50 MB per file on the web version, 32 MB inside Claude.
+- Photos and videos go to a private bucket and are shown through short-lived signed links. 50 MB per file on the web version, 32 MB inside Claude. Each clip can be linked to a set and carry technique notes. The viewer plays at 0.25× or 0.5×, steps frame by frame, and compares two clips side by side from start marks you set. Deleting a clip removes the stored file once no workout links to it.
 - Your Anthropic key only ever lives in the Supabase secret store. Each signed-in user gets `COACH_DAILY_CAP` coach requests a day, reset at midnight Eastern, and the Coach tab shows how many are left. Across all users, the coach stops for the day once Claude spending reaches `COACH_SITE_DAILY_CENTS`: each request reserves its worst-case cost before calling Claude, then settles to the real token cost. The usage tables are service-role only.
 
 ## Accessibility (CSC 454 checklist)

@@ -65,7 +65,22 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .faq dt{font-weight:700;margin-top:14px;font-size:17px}.faq dd{margin:2px 0 0;color:var(--ink)}
 .rbar .rb{display:flex;gap:6px}
 #printArea{display:none}
-.mthumbs{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 4px}.sess .mthumbs{padding:6px 0 0}.mref{display:block}.mref img,.mref video{display:block;width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}.mref video{width:180px}.mref.off{font-size:13px;color:var(--mute)}
+.mthumbs{display:flex;gap:10px;flex-wrap:wrap;padding:8px 16px 4px}.sess .mthumbs{padding:6px 0 0}
+.mref{position:relative;display:flex;flex-direction:column;gap:5px;width:120px;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:10px}.mref.v{width:150px}
+.mref img,.mref video{display:block;width:100%;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg);pointer-events:none}
+.mref .mcap{font-size:12.5px;line-height:1.3;color:var(--mute)}.mref .mplay{position:absolute;top:43px;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:13px;pointer-events:none}
+.mref:hover img,.mref:hover video{border-color:var(--blue)}.mref:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.mref.off{cursor:default}.mref .moff{font-size:13px;color:var(--mute)}
+.mpanel{margin:8px 16px 4px;padding:12px;border:1px solid var(--line);border-radius:12px}.mpanel fieldset{border:0;margin:0 0 10px;padding:0}.mpanel legend{font-size:14px;color:var(--mute);margin-bottom:6px;padding:0}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}.mchips label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;cursor:pointer}.mchips input{accent-color:var(--blue);margin:0}.mchips label:has(input:checked){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)}.mchips label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.mpanel .hint{margin:8px 0 0}
+.mvdlg{width:min(980px,calc(100vw - 16px))}.mvIn{max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mvstage{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.mvstage.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mvpane{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}.mvmedia video,.mvmedia img{display:block;width:100%;max-height:56vh;background:#000;border-radius:10px;object-fit:contain}.mvmedia .moff{color:var(--mute);font-size:14px}
+.mvcap{font-size:13.5px;line-height:1.4;color:var(--mute)}.mvcap b{color:var(--ink)}
+.mvrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mvrow button{min-height:40px}.mvrow .hint{margin:0}
+.spd{display:inline-flex;gap:4px}.spd button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#000)}
+.mvmeta{display:flex;flex-direction:column;gap:10px}.mvIn .pfl select,.mvIn .pfl textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);padding:0 10px;font-size:16px;width:100%;max-width:100%;box-sizing:border-box;font-family:inherit}.mvIn .pfl textarea{padding:10px;min-height:84px;resize:vertical}
+.mvmeta .dang{align-self:flex-start}.mvIn .pdh h2{font-size:22px;line-height:1.2}.mvrow .pfl{flex:1 1 100%}.mpanel .main{margin:0}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;font:12pt/1.4 var(--font)}#printArea h1{font-size:22pt;margin:0 0 4pt}#printArea h2{font-size:15pt;margin:14pt 0 2pt;page-break-after:avoid}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #999;padding:3pt 4pt;text-align:left;vertical-align:top}#printArea .day{page-break-inside:avoid}}
 </style>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -583,19 +598,20 @@ dialog.pdlg{width:min(640px,calc(100vw - 16px))}
 <dt>What does the Coach tab do?</dt><dd>It shows your status at a glance, logs sports and food, imports MyFitnessPal, and has an AI coach. You can also reach it from Ask coach on the Log tab.</dd>
 <dt>Is my data saved?</dt><dd>Inside Claude, everything saves to your account. Anywhere else (like the GitHub version), it saves in that browser only.</dd>
 <dt>Made a mistake?</dt><dd>Edit any number before saving. Saved workouts can be reopened from Calendar with "Add to this workout," and every delete asks you first.</dd>
-<dt>Can I add photos and videos?</dt><dd>Yes. Tap 📷 on any exercise to film a set or snap your form. Inside Claude they save to your account; on the web version you need to be signed in.</dd>
+<dt>Can I add photos and videos?</dt><dd>Yes. Tap 📷 on any exercise, pick the set the clip belongs to, and add it. Tap a clip to play it at 0.25× or 0.5×, step frame by frame, compare it side by side with another lift (set a start mark on each to line them up), and write technique notes. Inside Claude they save to your account; on the web version you need to be signed in.</dd>
 </dl><button class="main" id="helpBack" style="margin:14px 0 0">Back to my log</button></div>
 <div class="panel"><h2>Account</h2><div id="acctBox"></div></div>
 <div class="panel"><h2>Your data</h2><p class="hint">Download everything as one file, or bring in a backup from another copy of Lift log.</p><div class="drow"><button class="ghost" id="expBtn">Download a backup</button><label class="ghost" for="impIn" style="display:inline-flex;align-items:center;cursor:pointer">Import a backup</label><input type="file" id="impIn" accept="application/json,.json" class="visually-hidden"></div><p class="hint" id="impState" role="status"></p></div></section>
 <dialog class="sum" id="sumDlg" aria-labelledby="sumTitle"><div class="sumIn"><p class="kicker">Workout complete</p><h2 id="sumTitle"></h2><div class="sgrid" id="sumGrid"></div><div id="sumPRs"></div><p id="sumMus" class="hint"></p><p class="life" id="sumLife"></p><div class="row2"><button class="main" id="sumCal">Done</button><button class="ghost" id="sumCoach">Ask coach</button></div></div></dialog>
 <dialog class="sum pdlg" id="progDlg" aria-labelledby="progTitle"><div class="sumIn pdIn" id="progIn"></div></dialog>
+<dialog class="sum mvdlg" id="mvDlg" aria-labelledby="mvTitle"><div class="sumIn mvIn" id="mvIn"></div></dialog>
 <div id="printArea" aria-hidden="true"></div>
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612182124"></script>
-<script src="backend.js?v=202612182124"></script>
-<script src="claude-client.js?v=202612182124"></script>
-<script src="app.js?v=202612182124"></script>
+<script src="config.js?v=202612182354"></script>
+<script src="backend.js?v=202612182354"></script>
+<script src="claude-client.js?v=202612182354"></script>
+<script src="app.js?v=202612182354"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>

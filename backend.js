@@ -56,13 +56,21 @@
       if (error) throw error;
       return { ref: "sb:" + path, type: file.type };
     },
-    async url(ref) {
+    async url(ref, fresh) {
       if (!ref.startsWith("sb:")) return null;
-      const hit = urlCache.get(ref); if (hit && hit.exp > Date.now()) return hit.url;
+      const hit = urlCache.get(ref); if (!fresh && hit && hit.exp > Date.now()) return hit.url;
       const { data, error } = await sb.storage.from("media").createSignedUrl(ref.slice(3), 3600);
       if (error) return null;
       urlCache.set(ref, { url: data.signedUrl, exp: Date.now() + 3300e3 });
       return data.signedUrl;
+    },
+    // Deletes the stored file. The app only calls this once no workout still links to the clip.
+    async remove(ref) {
+      if (!ref.startsWith("sb:")) return false;
+      const { error } = await sb.storage.from("media").remove([ref.slice(3)]);
+      if (error) throw error;
+      urlCache.delete(ref);
+      return true;
     },
   };
 
