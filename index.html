@@ -135,7 +135,7 @@ ap();b.addEventListener("click",function(){t=t==="dark"?"light":"dark";try{local
 .exf select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:15px}
 .ghost{min-height:44px;padding:0 12px;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute)}
 .save{margin-left:auto;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
-.save.ok{background:var(--ok);color:var(--onc)}
+.save.ok{background:light-dark(#1E7A34,var(--ok));color:var(--onc)}
 .exhist{border-top:1px solid var(--line);padding:6px 16px 12px;font-size:14px}
 .hl{list-style:none;margin:0;padding:0}
 .hl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -494,6 +494,7 @@ dialog.pdlg{width:min(640px,calc(100vw - 16px))}
 .pex .pcue{grid-column:1 / -1}
 .pxb{display:flex;gap:4px}.pxb button{min-width:44px;min-height:44px;padding:0}
 .perr{color:var(--redt);font-weight:600}
+.pmsg{margin:6px 0 0;font-weight:600;min-height:1px}.pmsg:empty{display:none}
 @media (max-width:480px){.pxh{display:none}.pex{grid-template-columns:1fr 1fr 1fr}.pex input[data-px="0"]{grid-column:1 / -1}.pxb{grid-column:1 / -1;justify-content:flex-end}.pdr{flex-direction:column}}
 /* weightlifting mode */
 .ex.wl .row.o,.ex.wl .lbl.o{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 44px}
@@ -590,9 +591,9 @@ dialog.pdlg{width:min(640px,calc(100vw - 16px))}
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612181840"></script>
-<script src="backend.js?v=202612181840"></script>
-<script src="claude-client.js?v=202612181840"></script>
-<script src="app.js?v=202612181840"></script>
+<script src="config.js?v=202612182002"></script>
+<script src="backend.js?v=202612182002"></script>
+<script src="claude-client.js?v=202612182002"></script>
+<script src="app.js?v=202612182002"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>
