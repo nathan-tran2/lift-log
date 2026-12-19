@@ -13,13 +13,17 @@ class ClaudeClient{
   static MODELS=[["claude-sonnet-5-5","Sonnet 5.5 (balanced)"],["claude-haiku-5-5","Haiku 5.5 (fast, cheapest)"],["claude-opus-5-5","Opus 5.5 (smartest, priciest)"]];
   static URL="https://api.anthropic.com/v1/messages";
   static proxy=null; /* set by backend.js: {url, headers: async () => ({...}), ready: () => bool} */
-  constructor(){this.sample=null;this.mode=null;this.remaining=null}
+  constructor(){this.sample=null;this.mode=null;this.remaining=null;this.cap=null;this.siteOpen=true}
   async init(){try{if(window.claude&&claude.use&&!window.claude.__shim)this.sample=await claude.use("sample")}catch(e){this.sample=null}return this.refresh()}
   refresh(){const P=ClaudeClient.proxy||window.LIFTLOG_PROXY;this.mode=this.sample?"artifact":this.key?"api":P&&P.ready()?"proxy":null;return this.mode}
   get key(){try{return localStorage.getItem(ClaudeClient.KEY)||""}catch(e){return""}}
   get model(){try{return localStorage.getItem(ClaudeClient.MODEL)||ClaudeClient.MODELS[0][0]}catch(e){return ClaudeClient.MODELS[0][0]}}
   setKey(k,model){try{k?localStorage.setItem(ClaudeClient.KEY,k):localStorage.removeItem(ClaudeClient.KEY);if(model)localStorage.setItem(ClaudeClient.MODEL,model)}catch(e){}return this.refresh()}
   get ready(){return!!this.mode}
+  /* proxy only: today's remaining requests, without calling Claude. Returns null if unknown. */
+  async peek(){if(this.mode!=="proxy")return null;const P=ClaudeClient.proxy||window.LIFTLOG_PROXY;if(!P||!P.ready())return null;
+    try{const res=await fetch(P.url,{method:"POST",headers:{"content-type":"application/json",...(await P.headers())},body:JSON.stringify({peek:true})});if(!res.ok)return null;const j=await res.json();
+      if(j&&j.remaining!=null){this.remaining=Number(j.remaining);this.cap=Number(j.cap)||this.cap;this.siteOpen=j.siteOpen!==false}return j}catch(e){return null}}
   static turns(input){return typeof input==="string"?[{role:"user",content:input}]:input.map(m=>({role:m.role,content:String(m.content)}))}
   async text(input,o={}){if(!this.mode)throw{code:"no_backend",message:"No Claude backend"};
     if(this.mode==="artifact"){const t=ClaudeClient.turns(input),msgs=o.system?[{role:"user",content:o.system},{role:"assistant",content:"Understood."},...t]:t;
@@ -39,9 +43,9 @@ class ClaudeClient{
     let res;try{res=await fetch(url,{method:"POST",signal:o.signal,headers,body:JSON.stringify(body)})}
     catch(e){throw e&&e.name==="AbortError"?{code:"cancelled",message:"Stopped"}:{code:"upstream_error",message:"Network error"}}
     if(!res.ok){let m="",t="";try{const j=await res.json();m=(j.error||{}).message||"";t=(j.error||{}).type||""}catch(e){}
-      if(t==="daily_limit")throw{code:"rate_limited",reason:"daily_limit",message:m};
+      if(t==="daily_limit"){this.remaining=0;throw{code:"rate_limited",reason:"daily_limit",message:m}}if(t==="site_limit"){this.siteOpen=false;throw{code:"rate_limited",reason:"site_limit",message:m}}
       throw{code:res.status===401?(this.mode==="api"?"bad_key":"session_expired"):res.status===403?"bad_key":res.status===429?"rate_limited":res.status===400?"invalid_request":"upstream_error",message:m||("HTTP "+res.status)}}
-    const rem=res.headers.get("x-coach-remaining");if(rem!=null)this.remaining=Number(rem);
+    const rem=res.headers.get("x-coach-remaining"),cap=res.headers.get("x-coach-cap");if(rem!=null)this.remaining=Number(rem);if(cap!=null)this.cap=Number(cap);
     const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="";
     try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}

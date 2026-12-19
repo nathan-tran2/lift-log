@@ -23,7 +23,7 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 | `backend.js` | Supabase accounts (Google or email link), per-user storage, photo/video uploads |
 | `config.js` | Your Supabase URL and anon key |
 | `supabase/schema.sql` | Tables, Row Level Security, the daily AI cap, and the private `media` bucket |
-| `supabase/functions/coach/index.ts` | Server-side Claude wrapper: holds the Anthropic key, checks sign-in, enforces the daily cap, streams replies |
+| `supabase/functions/coach/index.ts` | Server-side Claude wrapper: holds the Anthropic key, checks sign-in, enforces the per-user daily cap and a site-wide daily spending cap, streams replies |
 
 No build step. In Claude, the artifact runs the same `app.js` against Claude's own database, file storage and AI. On GitHub Pages, `backend.js` provides the same interface on top of Supabase. With `config.js` left blank, the app still works and saves to the browser only.
 
@@ -32,7 +32,7 @@ No build step. In Claude, the artifact runs the same `app.js` against Claude's o
 1. **Supabase project.** Create a free project at supabase.com. In **SQL Editor**, paste and run `supabase/schema.sql`.
 2. **Google sign-in.** In Google Cloud Console, create an OAuth client (Web application) with the redirect URI Supabase shows under **Authentication › Sign In / Providers › Google**. Paste the client ID and secret into that Supabase page and turn Google on.
 3. **Redirects.** In **Authentication › URL Configuration**, set Site URL to `https://nathan-tran2.github.io/lift-log/` and add it under Redirect URLs.
-4. **Coach function.** Deploy `supabase/functions/coach` (dashboard **Edge Functions › Deploy a new function**, or `supabase functions deploy coach`). Under **Edge Functions › Secrets**, add `ANTHROPIC_API_KEY`. Optional: `COACH_DAILY_CAP` (default 20), `COACH_MODEL` (default `claude-sonnet-5-5`), `ALLOWED_ORIGINS` (default `https://nathan-tran2.github.io`).
+4. **Coach function.** Deploy `supabase/functions/coach` (dashboard **Edge Functions › Deploy a new function**, or `supabase functions deploy coach`). Under **Edge Functions › Secrets**, add `ANTHROPIC_API_KEY`. Optional: `COACH_DAILY_CAP` (default 20), `COACH_SITE_DAILY_CENTS` (site-wide spending cap in US cents per day, default 200 = $2), `COACH_MODEL` (default `claude-sonnet-5-5`), `ALLOWED_ORIGINS` (default `https://nathan-tran2.github.io`).
 5. **Config.** Put the project URL and anon public key (**Project Settings › API**) in `config.js` and commit it.
 
 Then open the site, sign in, and use **Help › Your data › Import a backup** to bring in a backup downloaded from the Claude version.
@@ -41,7 +41,7 @@ Then open the site, sign in, and use **Help › Your data › Import a backup** 
 
 - Every row and file is private to its owner through Row Level Security; the anon key in `config.js` can't read anyone else's data.
 - Photos and videos go to a private bucket and are shown through short-lived signed links. 50 MB per file on the web version, 32 MB inside Claude.
-- Your Anthropic key only ever lives in the Supabase secret store. Each signed-in user gets `COACH_DAILY_CAP` coach requests a day, reset at midnight Eastern.
+- Your Anthropic key only ever lives in the Supabase secret store. Each signed-in user gets `COACH_DAILY_CAP` coach requests a day, reset at midnight Eastern, and the Coach tab shows how many are left. Across all users, the coach stops for the day once Claude spending reaches `COACH_SITE_DAILY_CENTS`: each request reserves its worst-case cost before calling Claude, then settles to the real token cost. The usage tables are service-role only.
 
 ## Accessibility (CSC 454 checklist)
 
