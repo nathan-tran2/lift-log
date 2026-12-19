@@ -153,7 +153,7 @@
     gate = document.createElement("div");
     gate.className = "authg"; gate.setAttribute("role", "dialog"); gate.setAttribute("aria-modal", "true"); gate.setAttribute("aria-labelledby", "authTitle");
     gate.innerHTML = `<div class="box"><h2 id="authTitle">Lift log</h2><p>Sign in to save your workouts, photos and videos to your account and use the AI coach on any device.</p>
-<div id="gbtn" class="gwrap" aria-label="Sign in with Google"></div>
+<div id="gbtn" class="gwrap" role="group" aria-label="Sign in with Google"></div>
 <div class="or">or</div><label for="authEmail" class="visually-hidden">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><button class="em" id="authEmailGo" type="button">Email me a sign-in link</button>
 <button class="guest" id="authGuest" type="button">${again ? "Not now" : "Continue without an account"}</button><p class="msg" id="authMsg" role="status"></p></div>`;
     document.body.append(gate);

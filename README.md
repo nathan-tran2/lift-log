@@ -4,14 +4,17 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 
 ## Features
 
-- **Flexible weekly program** that resets every Monday. Do the days in order and the app picks the next one.
+- **Flexible weekly program** that resets every Monday. Do the days in order and the app picks the next one, following any moves or skips you make on the Calendar.
+- **Program builder:** save, edit, duplicate and switch training blocks (Weightlifting meet prep and Upper/lower templates included). Loads can be lb, a % of your max, or bodyweight. Each workout keeps a snapshot of what was planned.
+- **Weightlifting mode** for snatch and clean & jerk: kg loads from your maxes, clean / rough / miss for every attempt with miss reasons, make rates by intensity, and session templates.
 - **Ready check** before each workout (sleep, energy, soreness, stress, ankle) that scales the day's targets.
 - **Adaptive next-set suggestions** from your last set's weight, reps, and RPE. It tells you to go up, drop weight, add reps, or repeat, and respects the 50 lb dumbbell cap.
 - **Per-set RPE**, auto-save per exercise, notes, and session RPE.
 - **Calendar** as a training week: completed workouts, planned days from your active block and training days, sports, and rest days. Tap a day to log it, skip or move a workout, make it a rest day, or log basketball and other sports. Session history with PR badges, edit, and delete sits below.
 - **Progress** charts: estimated 1RM or reps per exercise, weekly volume, a PR table, and bodyweight.
 - **Borrowed from Endless Strength:** a warm-up card for each day, ⇄ swap for PowerBlock-friendly alternatives, ↑ ↓ reordering, per-exercise notes, a barbell maxes table with kg/lb and a percentage chart, recent PRs, a printable program, and a help page.
-- **Coach** tab: status tiles (lifting, training load as an acute:chronic ratio, readiness, bodyweight trend, food, strength), a sports and activity log, food logging with MyFitnessPal CSV import, and an AI weekly check-in plus ask-your-coach box (runs on the viewer's Claude account inside the artifact).
+- **Coach** tab: status tiles (lifting, training load as an acute:chronic ratio, readiness, bodyweight trend, food, strength), a sports and activity log, food logging with MyFitnessPal CSV import, and an AI weekly check-in plus ask-your-coach box (runs on the viewer's Claude account inside the artifact). The coach sees your training week and blocks, weightlifting make rates, and your own video notes. It only treats RPEs you typed as reported, not ones auto-filled by tapping ✓. On the web version, a meter shows how many coach requests you have left today.
+- **Photos and videos per set** with a viewer for 0.25× / 0.5× playback, frame-by-frame steps, side-by-side compare from start marks, and technique notes.
 
 ## How it runs
 
@@ -80,3 +83,13 @@ e1RM = weight × (1 + (reps + (10 − RPE)) / 30)
 ```
 
 Suggestions then account for readiness, about 1.5% fatigue per set, and 2.5 lb jumps.
+
+## Changelog
+
+**Dec 18–19, 2026 (12-hour improvement run, with reviews from ChatGPT)**
+- Weightlifting mode: kg loads from maxes, clean / rough / miss per attempt, miss reasons, make rates by intensity, templates.
+- Program builder: saved training blocks under `lists/programs`, a prescription snapshot in each session, stable day ids, % and bodyweight loads.
+- Coach: per-user daily request meter, site-wide daily spending cap in the coach function (reserve worst case, settle to real token cost), training blocks, planned-vs-done, make rates and video notes in the coach's data, and auto-filled RPEs no longer counted as reported.
+- Video: clips linked to sets, slow motion, frame stepping at the clip's real frame rate, synced side-by-side compare, technique notes, deleting a clip removes the stored file.
+- Calendar: a training week with planned, done, sports and rest days; skip, move, rest and train-on-a-rest-day per week with undo; training days per program; sports logged from a day.
+- QA: every tab, every dialog and the sign-in screen pass axe (WCAG 2.1 AA) in light and dark themes; the app opens offline.
