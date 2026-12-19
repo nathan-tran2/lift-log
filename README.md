@@ -8,7 +8,7 @@ A single-page workout logger built for a home upper-body program (PowerBlocks up
 - **Ready check** before each workout (sleep, energy, soreness, stress, ankle) that scales the day's targets.
 - **Adaptive next-set suggestions** from your last set's weight, reps, and RPE. It tells you to go up, drop weight, add reps, or repeat, and respects the 50 lb dumbbell cap.
 - **Per-set RPE**, auto-save per exercise, notes, and session RPE.
-- **Calendar** with session history, PR badges, and edit or delete.
+- **Calendar** as a training week: completed workouts, planned days from your active block and training days, sports, and rest days. Tap a day to log it, skip or move a workout, make it a rest day, or log basketball and other sports. Session history with PR badges, edit, and delete sits below.
 - **Progress** charts: estimated 1RM or reps per exercise, weekly volume, a PR table, and bodyweight.
 - **Borrowed from Endless Strength:** a warm-up card for each day, ⇄ swap for PowerBlock-friendly alternatives, ↑ ↓ reordering, per-exercise notes, a barbell maxes table with kg/lb and a percentage chart, recent PRs, a printable program, and a help page.
 - **Coach** tab: status tiles (lifting, training load as an acute:chronic ratio, readiness, bodyweight trend, food, strength), a sports and activity log, food logging with MyFitnessPal CSV import, and an AI weekly check-in plus ask-your-coach box (runs on the viewer's Claude account inside the artifact).

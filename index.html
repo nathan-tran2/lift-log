@@ -199,6 +199,28 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 .cal .miss .pl{color:var(--redt)}
 .cal .today{outline:2px solid var(--ink);outline-offset:1px}
 .wsum{font-size:14px;color:var(--mute);margin:8px 0 0}
+.week{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wday{display:grid;grid-template-columns:48px minmax(0,1fr) 14px;gap:10px;align-items:center;width:100%;min-height:58px;padding:8px 10px 8px 12px;border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wday .wd{display:flex;flex-direction:column;line-height:1.1}.wday .wd small{font-size:12.5px;color:var(--mute)}.wday .wd b{font-size:22px;font-variant-numeric:tabular-nums}
+.wday .wl{display:flex;flex-direction:column;gap:2px;min-width:0}.wday .wln{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wday .wln.sub{font-size:13.5px;color:var(--mute)}
+.wday .chev{color:var(--mute);font-size:20px}
+.wday.done{border-left-color:var(--ok)}.wday.done .lift{color:light-dark(#1C6B30,#30D158);font-weight:600}
+.wday.plan{border-left-color:var(--blue)}.wday.plan .lift{font-weight:600}
+.wday.missed{border-left-style:dashed;border-left-color:var(--mute)}.wday.missed .lift{color:var(--mute)}
+.wday.rest .lift{color:var(--mute)}
+.wday.today{outline:2px solid var(--ink);outline-offset:1px}
+.wkx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mute)}.wkx:empty{display:none}.wkx button{min-height:40px}
+.tdays{margin:10px 0 4px}.tdays summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14.5px;color:var(--mute)}
+.tdb{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.tdb button{min-width:52px;min-height:44px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit}
+.tdb button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#000)}
+.ddlg{width:min(560px,calc(100vw - 16px))}
+#dayIn h3{margin:14px 0 6px;font-size:18px}#dayIn .dline{margin:4px 0;font-size:15.5px}
+#dayIn .row2{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#dayIn .row2 button{min-height:44px}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chipsel button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit}
+.dsp{list-style:none;margin:0;padding:0}.dsp li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.dform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.dform .full{grid-column:1/-1}
+.dform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.dform select,.dform input{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);padding:0 10px;font-size:16px;box-sizing:border-box;width:100%}
 .sess{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0}
 .sess summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .sess summary::-webkit-details-marker{display:none}
@@ -214,8 +236,11 @@ textarea{width:100%;min-height:80px;margin:4px 0 10px;display:block}
 </style>
 <section id="hist" class="wrap" hidden>
 <div class="wk"><button id="wkPrev" aria-label="Previous week">‹</button><b id="wkLbl"></b><button id="wkNext" aria-label="Next week">›</button></div>
-<div class="cal" id="cal"></div>
+<ol class="week" id="cal" aria-label="Training week"></ol>
 <p class="wsum" id="wsum"></p>
+<div class="wkx" id="wkSkips"></div>
+<div class="wkx"><button class="ghost" id="wkReset" hidden>Undo this week's changes</button></div>
+<details class="tdays"><summary id="tdSum">Training days</summary><div class="tdb" id="tdBtns" role="group" aria-label="Training days"></div><p class="hint" id="tdHint"></p></details>
 <button class="ghost" id="printBtn" style="margin-top:8px">Print the program</button>
 <div id="histList"></div>
 </section>
@@ -605,13 +630,14 @@ dialog.pdlg{width:min(640px,calc(100vw - 16px))}
 <dialog class="sum" id="sumDlg" aria-labelledby="sumTitle"><div class="sumIn"><p class="kicker">Workout complete</p><h2 id="sumTitle"></h2><div class="sgrid" id="sumGrid"></div><div id="sumPRs"></div><p id="sumMus" class="hint"></p><p class="life" id="sumLife"></p><div class="row2"><button class="main" id="sumCal">Done</button><button class="ghost" id="sumCoach">Ask coach</button></div></div></dialog>
 <dialog class="sum pdlg" id="progDlg" aria-labelledby="progTitle"><div class="sumIn pdIn" id="progIn"></div></dialog>
 <dialog class="sum mvdlg" id="mvDlg" aria-labelledby="mvTitle"><div class="sumIn mvIn" id="mvIn"></div></dialog>
+<dialog class="sum ddlg" id="dayDlg" aria-labelledby="dayTitle"><div class="sumIn" id="dayIn"></div></dialog>
 <div id="printArea" aria-hidden="true"></div>
 <input type="file" id="mediaIn" accept="image/*,video/*" multiple hidden aria-hidden="true" tabindex="-1">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612182354"></script>
-<script src="backend.js?v=202612182354"></script>
-<script src="claude-client.js?v=202612182354"></script>
-<script src="app.js?v=202612182354"></script>
+<script src="config.js?v=202612190216"></script>
+<script src="backend.js?v=202612190216"></script>
+<script src="claude-client.js?v=202612190216"></script>
+<script src="app.js?v=202612190216"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>
